@@ -27,7 +27,7 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import fs from 'fs';
 const S = '/tmp/claude-0/-home-claude/983647b0-485b-5cec-a0d0-3276a7c1b795/scratchpad', ROOT = process.env.ROOT || '/home/claude/nibbles-filter';
-process.env.ROOT = ROOT; const { serve } = await import(S + '/serve2.mjs');
+process.env.ROOT = ROOT; const { serve } = await import('./serve2.mjs');
 const out = process.argv[3]; fs.mkdirSync(out + '/strips', { recursive:true });
 const T = JSON.parse(fs.readFileSync(ROOT + '/data/traits-min.json')), have = new Set(['full', 'fullw'].flatMap(d => fs.readdirSync(`${S}/research/${d}`).filter(f => /^\d+\.(png|webp)$/.test(f)).map(f => parseInt(f))));
 const picFile = n => fs.existsSync(`${S}/research/full/${n}.png`) ? [`${S}/research/full/${n}.png`, 'image/png'] : fs.existsSync(`${S}/research/fullw/${n}.webp`) ? [`${S}/research/fullw/${n}.webp`, 'image/webp'] : null;
