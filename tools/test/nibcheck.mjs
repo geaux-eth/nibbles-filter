@@ -23,6 +23,8 @@
 //   noTwin     a big mouth of its own (open, grin) and no twin to talk from: the kit engine keeps it in
 //              front of every talking mouth; or a hanging tongue or drool still there in the shut talking
 //              mouths (hangLeft, both shut frames)                                                           fail > 300 px
+//   teethSkin  teeth the kit's ink closes in white (not closed in on the kit's own picture) that aren't white on the
+//              Nibble: a grin in the skin's colour                                                           fail > 400 px
 //   prepare    the Nibble can't be made at all                                                               fail
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import fs from 'fs';
@@ -115,6 +117,18 @@ for (const id of ids) {
     // a plain face colour of this Nibble in the box (for the faint lines below)
     let faceSum = 0; { const hs = []; for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) { const i = (y * N + x) * 4; if (sum(F[rest], i) >= 300 && !red(F[rest], i)) hs.push(sum(F[rest], i)); } hs.sort((a, b) => a - b); faceSum = hs.length ? hs[hs.length >> 1] : 600; }
     m.faint = 0;
+    // teeth in the wrong colour: what a kit frame's ink closes in white (and the kit's own picture doesn't close in there),
+    // not white on the Nibble (a grin's teeth in a yellow, blue or green ghost's skin colour, 28 Nov)
+    m.teethSkin = 0;
+    if (K) { const enc = A => { const o = new Uint8Array(W * H), q = new Int32Array(W * H); let t = 0; const nd = (x, y) => !dark(A, (y * N + x) * 4) && sum(A, (y * N + x) * 4) >= 300;
+        for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (nd(x, y) && !o[at(x, y)]) { o[at(x, y)] = 1; q[t++] = at(x, y); }
+        for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if (nd(x, y) && !o[at(x, y)]) { o[at(x, y)] = 1; q[t++] = at(x, y); }
+        for (let h = 0; h < t; h++) { const p = q[h], x = p % W + x0, y = ((p / W) | 0) + y0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < x0 || xx > x1 || yy < y0 || yy > y1) continue; const pp = at(xx, yy); if (!o[pp] && nd(xx, yy)) { o[pp] = 1; q[t++] = pp; } } }
+        return o; };   // 1: reached from the box's edge without crossing ink
+      const e0 = enc(K[0]);
+      for (let k = 1; k < 10; k++) { const ek = enc(K[k]); let n = 0;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = at(x, y), i = (y * N + x) * 4; if (ek[p] || !e0[p] || !white(K[k], i) || sum(K[k], i) < 690) continue; if (dif(F[k], K[k], i) > 90) n++; }   // (well off the kit's white: a sneer's teeth a touch blue on a navy gnome are still white)
+        m.teethSkin = Math.max(m.teethSkin, n); } }
     for (let k = 1; k < 10; k++) { const A = F[k]; let tt = 0, sc = 0, se = 0, fo = 0, fa = 0;
       const KredNear = K && grow(mask(K[k], red), 8), KdarkNear = K && grow(mask(K[k], dark), 3);
       // faint lines: grey line bits beside the kit's lines that neither the kit's frame nor the Nibble's own picture has
@@ -187,7 +201,7 @@ for (const id of ids) {
     //  gecko grin's tinted ends; the kit's teeth are checked by tools/test/teeth_check.py, which caught the fangs)
     if (m.scraps > 250) f.push('scraps ' + m.scraps); if (m.seam > 60) f.push('seam ' + m.seam);
     if (m.restFlash > 2500) f.push('restFlash ' + m.restFlash); if (m.foreign > 400) f.push('foreign ' + m.foreign);
-    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin');
+    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
     const ah = m.open.find(o => o[0] === 3); if (m.restOpen > 0.35 * ah[1]) f.push('restOpen ' + m.restOpen + '/' + ah[1]); if (r.kit ? ah[1] < 0.5 * ah[2] : m.ahChange < 2000) f.push('noOpen ' + ah[1] + (r.kit ? '/' + ah[2] : ''));
     Object.assign(rec, { kit:r.kit, rest:r.rest, m, per:r.per, fail:f }); }
   fs.appendFileSync(rf, JSON.stringify(rec) + '\n');

@@ -996,6 +996,10 @@ function collection(onPick, cur) {
     if (k && KINDS.includes(k)) kindView(k, {}); else home(); })();
 }
 // ---------- kits: any Nibble of a kind talks with its kind's kit (see kit.js). Kinds are added as their kits are checked.
+// (round the mouth, the twin's own face for all the kit's skin (two-tone gnome beards). Measured 28 Nov on the 109 gnomes of
+//  the sample: it took the scribbles off 550 and 2475 but cut a flat white wedge above the frown on 5 frowning gnomes, 89 -> 85,
+//  so it's off. Turn a kind on here to try it again)
+const TWIN_SKIN_KINDS = new Set();
 const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:6965, Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
 const KIT_GAPS = { Gecko:[[380, 705]] };
 const RIG_KINDS = new Set([]);   // kinds whose talking mouths are drawn fresh (rig.js) instead of copied from the kit   // where the background shows through inside a kind's outline (the gecko's tail and neck)
@@ -1017,6 +1021,10 @@ const PLAIN_MOUTH = ['Smile', 'Frown'];
 const COVERED_MOUTH = new Set([2471, 4635]);   // built-ins never picked automatically: #2471 holds a fan over its mouth; #4635's talking mouths are smeared (the art sweep, 22 Nov: to redraw)
 // (a frown too: every kit's reference smiles, and a frowning Nibble's own beak or muzzle line left a ghost next to the
 // talking mouth (GEAUX's sitcom cock). Its smiling twin stands in under the talking mouths; the rest face stays a frown.)
+// (a twin wearing something on or round its face that this Nibble doesn't: never. Its mask or goggles went onto this Nibble's
+//  cheek (23 Nov); a gnome's Dark Magic wisps came over its beard as purple blobs, as could the steam and lipstick kisses,
+//  28 Nov)
+const TWIN_SKIP_ACC = /mask|goggle|dark magic|steam|kisses/i;
 async function donorFor(id, a, B) {
   if ((PLAIN_MOUTH.includes(a.Mouth) && a.Mouth !== 'Frown') || !TRAITS) return null;
   const want = a.Mouth === 'Frown' ? ['Smile'] : PLAIN_MOUTH;
@@ -1025,7 +1033,7 @@ async function donorFor(id, a, B) {
   const smileFirst = SMILE_FIRST_KINDS.has(a.Character) && !self.__oldTwin;
   let best = 0, bs = -1;
   m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin || val(row, 'Outfit') !== a.Outfit) return;
-    if (/mask|goggle/i.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;   // (a twin in a mask or goggles that reach the cheeks: its mask was pasted on this Nibble's cheek (the nibble check, 23 Nov: an opera mask on a blue ghost))
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;   // (a twin in a mask or goggles that reach the cheeks: its mask was pasted on this Nibble's cheek (the nibble check, 23 Nov: an opera mask on a blue ghost))
     const mo = val(row, 'Mouth'); if (!want.includes(mo)) return;
     const sc = (mo === 'Smile' ? (smileFirst ? 8 : 2) : 1) + (val(row, 'Accessory') === a.Accessory ? (/mask|goggle|cloak/i.test(String(a.Accessory || '')) ? 16 : 4) : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > bs) { bs = sc; best = did; } });
   // (a smiling twin first, whatever it wears on its head: its mouth is the kit's own, so its talking frames come out clean; a
@@ -1036,12 +1044,12 @@ async function donorFor(id, a, B) {
   let loose = false;
   const bestM = best ? val(m.t[best - 1], 'Mouth') : null;
   if (best && bestM !== 'Smile' && smileFirst && want.includes('Smile') && !/tongue|drool|awooga|open|surprised/i.test(String(a.Mouth || ''))) { let b2 = 0, s2 = -1; m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin || val(row, 'Mouth') !== 'Smile') return;
-    if (/mask|goggle/i.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
     const sc = (val(row, 'Accessory') === a.Accessory ? 4 : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > s2) { s2 = sc; b2 = did; } });
     if (b2 && !self.__frownTwin) { best = b2; loose = true; } }   // (a smiling one in other clothes over a frowning one in the same: its face only, and clean. Not for a mouth that reaches
     // past the mouth area (a tongue, drool, a wide-open one): the face only leaves the rest of it, and a step at the chin)
   if (!best) m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin) return;
-    if (/mask|goggle/i.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
     const mo = val(row, 'Mouth'); if (!want.includes(mo)) return;
     const sc = (mo === 'Smile' ? (smileFirst ? 8 : 2) : 1) + (val(row, 'Accessory') === a.Accessory ? (/mask|goggle|cloak/i.test(String(a.Accessory || '')) ? 16 : 4) : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > bs) { bs = sc; best = did; loose = true; } });
   if (!best) return null;
@@ -1102,11 +1110,11 @@ async function kitPrepare(id) {
       const [B, K] = await Promise.all([codeImport('builder.js'), codeImport('kit.js')]);
       const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
       const cut = B.cutOriginal(im, KIT_GAPS[kind]), { art } = await fetchNibble(ref), donor = await donorFor(id, a, B);
-      const hangOff = /drool/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
+      const hangOff = /drool|awooga|tongue/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
       let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }
       const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
-        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
+        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind), eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
       // (a beaver's wide AH and L used to be swapped for its small open mouth on any outfit but the reference's, for scraps
       // over collars and bows in GEAUX's sitcom (21 Nov). The kit engine keeps a Nibble's own clothes now: the all-Nibbles
       // check on a beaver of every outfit found no scraps with them, and with the swap a beaver's mouth barely opened

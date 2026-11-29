@@ -137,7 +137,7 @@ function colourMap(R, T, where, okT) {
 
 // T: this Nibble's picture (background cut, 1000 px). ref: { base, mouths[10], eyes[5] } of the kind's reference.
 // Returns { frames[10], eyes[5], mouthBox, eyeBox } in the builder's format.
-export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false, loopBody = false, front = false, donor = null, rig = null, gum = false, transplant = true, post = true, collar = true, ink = true, hang = false, clothes = null } = {}) {
+export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false, loopBody = false, front = false, donor = null, rig = null, gum = false, transplant = true, post = true, collar = true, ink = true, hang = false, clothes = null, twinSkin = false, eyeChain = false } = {}) {
   const T = data(Timg), T0 = T.slice(), R = data(ref.base), K = ref.mouths.map(data);
   const donorPure = donor ? (() => { const c = cv(); c.getContext('2d').drawImage(donor, 0, 0, N, N); return c; })() : null;   // (the twin as it is, for its own talking frames below)
   // Gemini's panels have small dark flecks in the fur: a dark spot too small to be part of a line takes the colour around it
@@ -172,10 +172,19 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     const src = new Int32Array(N * N).fill(-1), qq = [];
     for (let p = 0; p < N * N; p++) { if (wipe[p] || Dn0[p * 4 + 3] < 200 || lum(Dn0, p * 4) < fL - 60) continue; const x = p % N; if (!((x > 0 && wipe[p - 1]) || (x < N - 1 && wipe[p + 1]) || (p >= N && wipe[p - N]) || (p < N * N - N && wipe[p + N]))) continue; src[p] = p; qq.push(p); }
     for (let h = 0; h < qq.length; h++) { const p = qq[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && wipe[j] && src[j] < 0) { src[j] = src[p]; qq.push(j); } }
-    for (let p = 0; p < N * N; p++) if (wipe[p] && src[p] >= 0) { const i = p * 4, j = src[p] * 4; Dn0[i] = Dn0[j]; Dn0[i + 1] = Dn0[j + 1]; Dn0[i + 2] = Dn0[j + 2]; }
+    // (each from the nearest flat face pixel straight above or below it, where there is one close: a mouth line between a
+    //  gnome's white moustache band and its grey beard splits along its middle, each side its own colour. The nearest
+    //  pixel any way round took the line's soft grey edge too and left white and grey dashes along it, 28 Nov)
+    const flatD = j => { if (Dn0[j * 4 + 3] < 200 || wipe[j] || lum(Dn0, j * 4) < fL - 60) return false; const x = j % N; for (const o of [j - 2, j + 2, j - 2 * N, j + 2 * N]) { if (o < 0 || o >= N * N || (x < 2 && o === j - 2) || (x > N - 3 && o === j + 2)) continue; if (dist(Dn0, o * 4, Dn0, j * 4) > 18) return false; } return true; };
+    const vsrc = new Int32Array(N * N).fill(-1);
+    if (!self.__noVWipe) for (let p = 0; p < N * N; p++) { if (!wipe[p]) continue; let up = -1, dn = -1;
+      for (let d = 1; d <= 24 && up < 0; d++) { const j = p - d * N; if (j < 0) break; if (!wipe[j] && flatD(j)) up = j; }
+      for (let d = 1; d <= 24 && dn < 0; d++) { const j = p + d * N; if (j >= N * N) break; if (!wipe[j] && flatD(j)) dn = j; }
+      if (up >= 0 && dn >= 0) vsrc[p] = (p - up <= dn - p) ? up : dn; }
+    for (let p = 0; p < N * N; p++) { const s0 = vsrc[p] >= 0 ? vsrc[p] : wipe[p] ? src[p] : -1; if (s0 >= 0) { const i = p * 4, j = s0 * 4; Dn0[i] = Dn0[j]; Dn0[i + 1] = Dn0[j + 1]; Dn0[i + 2] = Dn0[j + 2]; } }
     wipedM = wipe; donor.getContext('2d').putImageData(new ImageData(Dn0, N, N), 0, 0); }
-  const pastedM = new Uint8Array(N * N); let zoneM = null;
-  if (donor) { const Dn = data(donor), zone = grow(Zd, 320), dm = new Uint8Array(N * N);
+  const pastedM = new Uint8Array(N * N); let zoneM = null, DnW = null, looseCloth = null, eyeKeep = null;   // (DnW: the twin, its own mouth line wiped)
+  if (donor) { const Dn = data(donor), zone = grow(Zd, 320), dm = new Uint8Array(N * N); DnW = Dn;
     let ztop = N; for (let p = 0; p < N * N; p++) if (Z[p]) { ztop = (p / N) | 0; break; }
     // (a gum bubble swells up over the snout, well above the mouth: all of it goes, GEAUX 21 Nov. The eyes stay this Nibble's own)
     // (a tongue sticking up past the mouth's top (a gecko's tongue curled over its lip) is the mouth too: it was cut flat
@@ -212,15 +221,40 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     if (gm) for (let p = 0; p < N * N; p++) if (gm[p]) { g[p] = 1; zone[p] = 1; }
     // (a loose twin's face also over this Nibble's own mouth where it pokes out of the mouth area, up to the area's lowest
     //  line: a mime ghost's round 'O' sits off to the side, and stayed whole beside every talking mouth (the nibble check, 24 Nov))
+    // (a twin in other clothes: never over this Nibble's own clothes in the mouth area, a colour its outfit shows well away
+    //  from the mouth too. A raccoon's gold chain came out red, the twin's bandana showing through it, 28 Nov)
+    let myCloth = null; if (donor.loose && !self.__noLooseCloth) { looseCloth = new Uint8Array(N * N); const far = new Uint32Array(32768), fz = grow(Zd, 60);
+      for (let p = 0; p < N * N; p++) { const i = p * 4; if (!fz[p] && T[i + 3] > 200 && ((p / N) | 0) > ztop) far[bin(T[i], T[i + 1], T[i + 2])]++; }
+      myCloth = p => { const i = p * 4; if (T[i + 3] < 200 || lum(T, i) < 150 || redish(T, i) || (gm && gm[p])) return false; const b = bin(T[i], T[i + 1], T[i + 2]); return far[b] >= 300 && dist(T, i, Dn, i) > 60; };
+      // (with their own ink: the chain's links are outlined, and that ink is never this Nibble's mouth below)
+      // (not inside the mouth area itself: a gold ghost's gold teeth are its mouth, 28 Nov)
+      for (let p = 0; p < N * N; p++) if (zNear[p] && !Z[p] && myCloth(p)) looseCloth[p] = 1;
+      looseCloth = grow(looseCloth, 4);
+      for (let p = 0; p < N * N; p++) if (looseCloth[p] && ((gm && gm[p]) || (T[p * 4 + 3] > 200 && lum(T, p * 4) >= 150 && !myCloth(p) && dist(T, p * 4, Dn, p * 4) > 60 && !redish(T, p * 4) && lum(T, p * 4) < 450))) looseCloth[p] = 0;
+      if (dbg) dbg.looseCloth = looseCloth.reduce((a, v) => a + v, 0); }
+    // (a monocle's chain hanging down the cheek into the mouth area: the eyes' own, never the twin's face over it. Its
+    //  colours are what this Nibble shows round its eyes, outside the mouth area, that the twin doesn't, 28 Nov)
+    if (eyeChain && !self.__noEyeHang) { const ep = new Uint32Array(32768), zg = grow(Zd, 200);
+      for (let p = 0; p < N * N; p++) { if (zone[p] || !zg[p]) continue; const i = p * 4; if (T[i + 3] > 200 && lum(T, i) >= 200 && dist(T, i, Dn, i) > 60) ep[bin(T[i], T[i + 1], T[i + 2])]++; }
+      // (only pieces that carry on out of the mouth area into the eyes' own: a gold ghost's gold teeth match its monocle's gold)
+      const km = new Uint8Array(N * N); let n = 0; for (let p = 0; p < N * N; p++) { if (!zg[p] || Z[p]) continue; const i = p * 4; if (T[i + 3] > 200 && lum(T, i) >= 200 && !redish(T, i) && Math.max(T[i], T[i + 1], T[i + 2]) - Math.min(T[i], T[i + 1], T[i + 2]) > 60 && ep[bin(T[i], T[i + 1], T[i + 2])] >= 40 && dist(T, i, Dn, i) > 60) km[p] = 1; }   // (a coloured chain, never white: an eye's white matched a grin's teeth, 28 Nov)
+      { const kg = grow(km, 6); for (let p = 0; p < N * N; p++) if (kg[p] && !km[p]) km[p] = 2; }   // (2: the few pixels between, their ink: the beads joined)
+      { const lab = new Int32Array(N * N), q = new Int32Array(N * N), keep = new Uint8Array(N * N);
+        for (let s0 = 0; s0 < N * N; s0++) { if (!km[s0] || lab[s0]) continue; let h = 0, t = 0, inZ = 0, out = 0; q[t++] = s0; lab[s0] = 1;
+          while (h < t) { const p = q[h++], x = p % N; if (zone[p]) inZ++; else out++; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && km[j] && !lab[j]) { lab[j] = 1; q[t++] = j; } }
+          let c1 = 0; for (let k = 0; k < t; k++) if (km[q[k]] === 1) c1++;
+          if (inZ >= 20 && out >= 20 && c1 >= 40) for (let k = 0; k < t; k++) if (zone[q[k]] && !Z[q[k]] && km[q[k]] === 1) { keep[q[k]] = 1; n++; } }   // (never inside the mouth area itself: a gold ghost's gold grillz are its mouth)
+        if (n) { eyeKeep = grow(keep, 4); if (looseCloth) for (let p = 0; p < N * N; p++) if (eyeKeep[p]) looseCloth[p] = 1; } }
+      if (dbg) dbg.eyeKeep = n; }
     let lm = null;
     if (donor.loose) { let zb = 0; for (let p = 0; p < N * N; p++) if (Z[p]) zb = (p / N) | 0; const mt = new Uint8Array(N * N);
       for (let p = 0; p < N * N; p++) { if (!use[p] || !zNear[p] || ((p / N) | 0) > zb) continue; const i = p * 4; if (T[i + 3] > 200 && (lum(T, i) < 200 || redish(T, i))) mt[p] = 1; }
-      lm = grow(fillHoles(grow(mt, 2)), 4); }
+      lm = grow(fillHoles(grow(mt, 2)), 4); if (looseCloth) for (let p = 0; p < N * N; p++) if (looseCloth[p]) lm[p] = 0; }
     // (outside the mouth area the twin's face only goes where it takes something of this Nibble's mouth away: its own mouth
     //  line's dark corner, pasted over this Nibble's plain skin, stayed as a tick beside every talking mouth (the nibble check, 24 Nov))
     const inkOver = (p) => { if (Zd[p] || (gm && gm[p]) || self.__noInk || !ink) return false; const i = p * 4; if (Dn[i + 3] < 200 || T[i + 3] < 200) return false;
       if (redish(T, i) || (T[i + 2] > 180 && T[i + 1] > 150 && T[i] < 170 && T[i + 2] - T[i] > 50)) return false; return lum(Dn, i) < lum(T, i) - 60; };
-    for (let p = 0; p < N * N; p++) if (g[p] && zone[p] && (!donor.loose || Zd[p] || (lm && lm[p]) || (gm && gm[p])) && !inkOver(p)) { const i = p * 4, x = p % N, y = (p / N) | 0; const b = donor.box; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; T[i] = Dn[i]; T[i + 1] = Dn[i + 1]; T[i + 2] = Dn[i + 2]; T[i + 3] = Dn[i + 3]; pastedM[p] = 1; }
+    for (let p = 0; p < N * N; p++) if (g[p] && zone[p] && (!donor.loose || Zd[p] || (lm && lm[p]) || (gm && gm[p])) && !inkOver(p) && !(looseCloth && looseCloth[p]) && !(eyeKeep && eyeKeep[p])) { const i = p * 4, x = p % N, y = (p / N) | 0; const b = donor.box; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; T[i] = Dn[i]; T[i + 1] = Dn[i + 1]; T[i + 2] = Dn[i + 2]; T[i + 3] = Dn[i + 3]; pastedM[p] = 1; }
     // (the twin's face carries on where it differs from this Nibble's next to what was pasted, above the mouth: a happy or
     //  drooling beaver's nose is drawn lower than a smiling twin's, and the two nose lines met in a step at the paste's edge.
     //  The whole of the twin's lower nose comes over, so the line runs on (the nibble check, 27 Nov))
@@ -229,15 +263,26 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
       for (let s0 = 0; s0 < N * N; s0++) { if (!dm[s0] || pastedM[s0] || lab[s0]) continue; nb++; let h = 0, t = 0, touch = 0, above = 0; q[t++] = s0; lab[s0] = nb;
         while (h < t) { const p = q[h++], x = p % N; if (((p / N) | 0) < zt + 40) above++;
           for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) { if (j < 0 || j >= N * N) continue; if (pastedM[j]) touch++; else if (dm[j] && !lab[j]) { lab[j] = nb; q[t++] = j; } } }
-        if (touch >= 20 && above >= t * 0.8 && t < 15000 && !gum) for (let k = 0; k < t; k++) { const p = q[k], i = p * 4; T[i] = Dn[i]; T[i + 1] = Dn[i + 1]; T[i + 2] = Dn[i + 2]; T[i + 3] = Dn[i + 3]; pastedM[p] = 1; added++; } }
+        if (touch >= 20 && above >= t * 0.8 && t < 15000 && !gum) for (let k = 0; k < t; k++) { const p = q[k], i = p * 4; if (eyeKeep && eyeKeep[p]) continue; T[i] = Dn[i]; T[i + 1] = Dn[i + 1]; T[i + 2] = Dn[i + 2]; T[i + 3] = Dn[i + 3]; pastedM[p] = 1; added++; } }
       if (dbg) dbg.pasteOn = added; } }
   // a hanging tongue or drool with no twin in its own outfit (hang): below the mouth area nothing takes it away, and it stayed
   // under every talking mouth (39 Nibbles; the nibble check's noTwin, 25 Nov). Its drool blue and tongue pinks, where they
   // touch the mouth area, and their outline round them, where no twin's face went, are filled from
   // this Nibble's own picture around them (its chin, its shirt). The resting face keeps them
   if (hang && !self.__noHang) { const core = new Uint8Array(N * N), zN = grow(Zd, 30);
+    // (and the colours of this Nibble's own mouth inside, whatever they are: a gold bear's or wolf's tongue is orange, and it
+    //  stayed hanging under every talking mouth, 28 Nov. Not a colour this Nibble also wears well away from its mouth)
+    // (only with a twin: a colour its face shows round the mouth (the muzzle, a shine) is face, not mouth)
+    let mPal = null; if (!self.__noHangPal && DnW) { const mc = new Uint32Array(32768), far = new Uint32Array(32768), tw = new Uint32Array(32768), fz = grow(Zd, 250);
+      for (let p = 0; p < N * N; p++) { const i = p * 4; if (Zd[p] && DnW[i + 3] > 200) tw[bin(DnW[i], DnW[i + 1], DnW[i + 2])]++; if (T0[i + 3] < 200 || lum(T0, i) < 150) continue; const b = bin(T0[i], T0[i + 1], T0[i + 2]);
+        if (!fz[p]) far[b]++; else if (Zd[p] && dist(T0, i, DnW, i) > 50) mc[b]++; }
+      const twN = b => { let n = 0; const r = b >> 10, g = (b >> 5) & 31, bb = b & 31; for (let dr = -1; dr <= 1; dr++) for (let dg = -1; dg <= 1; dg++) for (let db = -1; db <= 1; db++) { const R2 = r + dr, G2 = g + dg, B2 = bb + db; if (R2 < 0 || G2 < 0 || B2 < 0 || R2 > 31 || G2 > 31 || B2 > 31) continue; n += tw[(R2 << 10) | (G2 << 5) | B2]; } return n; };
+      for (let b = 0; b < 32768; b++) { const r = ((b >> 10) << 3) + 4, g = (((b >> 5) & 31) << 3) + 4, bb = ((b & 31) << 3) + 4; if (!(r > g * 1.25 && r > bb * 1.05)) continue;   // (a mouth's reds, pinks and oranges only: a gold bear's face was taken for its tongue)
+        if (mc[b] >= 150 && far[b] < 400 && twN(b) < 60) (mPal = mPal || new Uint8Array(32768))[b] = 1; }
+      if (dbg) dbg.hangPal = mPal ? mPal.reduce((a, v) => a + v, 0) : 0; }
     for (let p = 0; p < N * N; p++) { const i = p * 4; if (T[i + 3] < 200) continue;
-      if ((T[i + 2] > 170 && T[i + 2] - T[i] > 45 && T[i + 1] > 140) || (T[i] > 200 && T[i + 1] > 90 && T[i + 2] > 100 && T[i] - T[i + 1] > 50)) core[p] = 1; }
+      if (mPal && mPal[bin(T[i], T[i + 1], T[i + 2])]) { core[p] = 1; continue; }
+      if ((T[i + 2] > 170 && T[i + 2] - T[i] > 45 && T[i + 1] > 140) || (T[i] > 200 && T[i + 1] > 70 && T[i + 2] > 100 && T[i] - T[i + 1] > 50)) core[p] = 1; }   // (a wolf's AWOOGA tongue is 255,90,120: it was left out at > 90, 28 Nov)
     const lab = new Int32Array(N * N), q = new Int32Array(N * N), keep = new Uint8Array(N * N); let nb = 0;
     for (let s0 = 0; s0 < N * N; s0++) { if (!core[s0] || lab[s0]) continue; nb++; let h = 0, t = 0, near = 0; q[t++] = s0; lab[s0] = nb;
       while (h < t) { const p = q[h++], x = p % N; if (zN[p]) near++; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && core[j] && !lab[j]) { lab[j] = nb; q[t++] = j; } }
@@ -304,6 +349,7 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
   const skin = [...new Set([...snout, ...jaw.filter(notMouth), ...(eyeRing ? eyeSkin.filter(k => !snout.includes(k) && notMouth(k)) : [])])].filter(k => (kLum(k) >= 100 || k === snout[0]) && (k === snout[0] || notCloth(k)));
   const lumSkin = snout.length ? ((snout[0] >> 10) << 3) + (((snout[0] >> 5) & 31) << 3) + ((snout[0] & 31) << 3) + 12 : 600;
   const isSkinC = (r0, g0, b0) => { for (const k of skin) { const r = (k >> 10) << 3, g = ((k >> 5) & 31) << 3, b = (k & 31) << 3; if (Math.abs(r0 - r - 4) + Math.abs(g0 - g - 4) + Math.abs(b0 - b - 4) < 42) return true; } return false; };
+  const plainSkin = (S, i) => { for (const k of skin) { const r = (k >> 10) << 3, g = ((k >> 5) & 31) << 3, b = (k & 31) << 3; if (Math.abs(S[i] - r - 4) + Math.abs(S[i + 1] - g - 4) + Math.abs(S[i + 2] - b - 4) < 24) return true; } return false; };   // (a plain skin colour of the kit, not a shade of it)
   const isSkin = (S, i) => { for (const k of skin) { const r = (k >> 10) << 3, g = ((k >> 5) & 31) << 3, b = (k & 31) << 3; if (Math.abs(S[i] - r - 4) + Math.abs(S[i + 1] - g - 4) + Math.abs(S[i + 2] - b - 4) < 42) return true; } return false; };
   // only fur / skin colours are recoloured; ink, teeth, tongue and the inside of the mouth stay as drawn
   const skinRing = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (((ring[p] && ((p / N) | 0) < zy + 25) || (eyeRing && eyeRing[p])) && isSkin(R, p * 4)) skinRing[p] = 1;
@@ -510,10 +556,17 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
   const nearRS = new Int32Array(N * N).fill(-1); { const q = []; for (let p = 0; p < N * N; p++) { if (!Zd[p]) continue; const i = p * 4; if (R[i + 3] > 200 && lum(R, i) >= 260 && isSkin(R, i)) { nearRS[p] = p; q.push(p); } }
     for (let h = 0; h < q.length; h++) { const p = q[h], x = p % N, sp = nearRS[p], sx = sp % N, sy = (sp / N) | 0; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) { if (j < 0 || j >= N * N || nearRS[j] >= 0 || !Zd[j]) continue; if (Math.abs(j % N - sx) + Math.abs(((j / N) | 0) - sy) > 14) continue; nearRS[j] = sp; q.push(j); } } }
   let mb = [N, N, 0, 0];
+  // (what the reference's own ink closes in round the mouth: its nose, its eyes. Only on a near-white reference face)
+  let encR = null; if (!self.__noPaleTeeth) { let wn = 0, n = 0; for (let p = 0; p < N * N; p++) if (Zd[p] && R[p * 4 + 3] > 200) { n++; if (lum(R, p * 4) >= 630) wn++; }
+    if (n && wn > n * 0.3) { const dk = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (Zd[p] && R[p * 4 + 3] > 120 && lum(R, p * 4) < 300) dk[p] = 1; const fh = fillHoles(dk); encR = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (fh[p] && !dk[p]) encR[p] = 1; } }
   for (let k = 1; k < 10; k++) {
     const D = K[k], use = new Uint8Array(N * N);
     // teeth: solid white blocks the mouth draws (a thin white lip shine isn't teeth: it's recoloured like the skin)
-    const wt = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) { if (!Zd[p]) continue; const i = p * 4; if (D[i + 3] > 200 && D[i] + D[i + 1] + D[i + 2] > 630 && Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2]) < 40 && dist(D, i, R, i) > 40) wt[p] = 1; }
+    const wt = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) { if (!Zd[p]) continue; const i = p * 4; if (D[i + 3] > 200 && D[i] + D[i + 1] + D[i + 2] > 630 && Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2]) < 40) wt[p] = dist(D, i, R, i) > 40 ? 1 : (!self.__noPaleTeeth && encR && R[i + 3] > 200 && lum(R, i) >= 630) ? 2 : 0; }
+    // (2: white over the reference's own near-white face (the cream ghost kit): teeth only where this mouth's ink closes it
+    //  in and the reference's doesn't. Every grin on a yellow, blue or green ghost had teeth in its skin colour, 28 Nov)
+    if (encR) { const dk = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (Zd[p] && D[p * 4 + 3] > 120 && lum(D, p * 4) < 300) dk[p] = 1; const fh = fillHoles(dk);
+      for (let p = 0; p < N * N; p++) if (wt[p] === 2 && (!fh[p] || dk[p] || encR[p])) wt[p] = 0; }
     // (teeth sit against dark: the mouth's inside or ink lines; a shine sits on the skin)
     const teethM = new Uint8Array(N * N); { const lab = new Int32Array(N * N), q = new Int32Array(N * N); let id = 0;
       for (let s0 = 0; s0 < N * N; s0++) { if (!wt[s0] || lab[s0]) continue; id++; let h = 0, t = 0; q[t++] = s0; lab[s0] = id;
@@ -524,7 +577,7 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
       const thick = grow(shrink(teethM, 6), 8); for (let p = 0; p < N * N; p++) if (teethM[p] && !thick[p]) teethM[p] = 0;
       const big = blobs(teethM, 250); for (let p = 0; p < N * N; p++) if (!big[p]) teethM[p] = 0; }
     for (let p = 0; p < N * N; p++) { if (!Zd[p]) continue; const i = p * 4;
-      if (Math.abs(D[i + 3] - R[i + 3]) > 30 || dist(D, i, R, i) > 30) use[p] = 1;
+      if (Math.abs(D[i + 3] - R[i + 3]) > 30 || dist(D, i, R, i) > 30 || (wt[p] === 2 && teethM[p])) use[p] = 1;   // (pale teeth: a change, though near the reference's own colour)
       // the sheet repainting the fur or clothes a slightly different shade (not a line, not the mouth's reds, pinks or
       // teeth) isn't a change: this Nibble keeps its own there (a black bear's shirt collar stays a collar)
       // (fur included: a black bear's chin fur repainted a shade off must not paint an albino's white over its own shirt)
@@ -559,6 +612,8 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     const sameDR = i => dist(D, i, R, i) <= 30 && Math.abs(D[i + 3] - R[i + 3]) <= 60;
     const keepT = ownCloth, foreign = new Uint8Array(N * N), subst = subst0;
     for (let p = 0; p < N * N; p++) { if (!useG[p] || hole[p] || subst.has(p) || keepT[p]) continue; const i = p * 4; if (D[i + 3] < 200) continue;
+      if (wt[p] === 2 && teethM[p]) continue;   // (pale teeth: teeth, never 'unchanged face')
+      if (eyeKeep && eyeKeep[p] && D[i + 3] > 200 && (isSkin(D, i) || sameDR(i))) { keepT[p] = 1; continue; }   // (a monocle's chain: kept where the kit shows face there)
       if (wipedM && wipedM[p] && !self.__noWK && lum(D, i) < 450) continue;   // (where the twin's line was: the kit's frame, its line or its face, mapped; kept 'unchanged' it came out hollow)
       const mouthy = isMouthC(D[i], D[i + 1], D[i + 2]);
       // this Nibble's own mouth (a frown line, a grin) where the kit's mouth shows plain face: filled from this Nibble's own
@@ -616,6 +671,11 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     if (chinT) for (let p = 0; p < N * N; p++) { if (!hole[p] || stick[p]) continue; const i = p * 4;
       if (T[i + 3] > 200 && !(D[i + 3] > 150 && lum(D, i) < 100) && (tCloth[p] || (lum(T, i) < 100 && tClothNear[p]))) { hole[p] = 0; keepT[p] = 1; continue; }   // (this Nibble's own clothes there: kept, not a chin-coloured arc)
       if (!self.__noClothSide && clothSide(p)) { clothHole[p] = 1; continue; }
+      // (where the twin's face was put in, the twin shows what's there: its own face as it is, its two tones and shading.
+      //  One chin colour over it left a flat grey block with straight edges on two-tone gnome beards, 28 Nov)
+      // (and where this Nibble's own mouth line was left in, the twin's face there: chin grey drew the old frown as a grey stroke)
+      if (!self.__noDonorHole && twinSkin && donor && Zd[p] && (pastedM[p] || !ownG[p])) { if (T[i + 3] > 200 && lum(T, i) >= 300 && !redish(T, i)) { if (dbg) dbg.donorHole = (dbg.donorHole || 0) + 1; continue; }
+        if (DnW && DnW[i + 3] > 200 && lum(DnW, i) >= 450 && !redish(DnW, i)) { hole[p] = 0; subst.set(p, [DnW[i], DnW[i + 1], DnW[i + 2]]); if (dbg) dbg.donorHole2 = (dbg.donorHole2 || 0) + 1; continue; } }
       if ((onJawR(i) || (R[i + 3] > 200 && isSkin(R, i) && ((p / N) | 0) > zy)) && D[i + 3] > 200 && lum(D, i) >= 300 && !inPal(botP, D[i], D[i + 1], D[i + 2])) {
         hole[p] = 0; const sc = Math.min(1.0, lum(D, i) / lumJaw); subst.set(p, chinT.map(v => Math.max(0, Math.min(255, Math.round(v * sc))))); } }
     const fill = inpaint(T, grow(hole, 1), useG);
@@ -701,8 +761,18 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
       // near-black fur taught the map 'dark becomes red' on a hooded Nibble, and the new mouth's outline came out red)
       const newInk = !f && D[i + 3] > 150 && lum(D, i) < 100 && Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2]) < 25 && (dist(D, i, R, i) > 40 || R[i + 3] < 150);
       let m = f ? f : teeth || newInk ? [D[i], D[i + 1], D[i + 2]] : subst.has(p) ? subst.get(p) : keepT[p] || clothesT ? [T[i], T[i + 1], T[i + 2]] : (mapped(D, i) || [T[i], T[i + 1], T[i + 2]]); const da = f ? 255 : keepT[p] || clothesT ? T[i + 3] : D[i + 3];
+      // (the kit's plain skin (not a shade of it, not a line) where the twin shows its plain face: the twin's face as it is.
+      //  The kit's one skin colour mapped over a two-tone gnome beard cut its light patches into grey blocks and scribbles
+      //  along the kit's old mouth line, 28 Nov)
+      // (twinSkin (gnomes): all the kit's skin round its mouth is the twin's face as it is, shades and all; only the mouth's
+      //  ink and inside come from the kit. A two-tone beard has no one colour the kit's skin could map to, 28 Nov)
+      const tS = twinSkin && !self.__noTwinSkin && donor && Zd[p] && !f && !teeth && !newInk && !clothesT && D[i + 3] > 200 && lum(D, i) >= 300 && (isSkin(D, i) || !isMouthC(D[i], D[i + 1], D[i + 2]));
+      if (tS) { const c = (pastedM[p] || !ownG[p]) && T[i + 3] > 200 && lum(T, i) >= 300 && !redish(T, i) ? T : DnW && DnW[i + 3] > 200 && lum(DnW, i) >= 300 && !redish(DnW, i) ? DnW : null;
+        if (c) { for (let ch = 0; ch < 3; ch++) o[i + ch] = Math.round(T[i + ch] * (1 - w) + c[i + ch] * w); o[i + 3] = Math.round(T[i + 3] * (1 - w) + 255 * w);
+          if (useG[p]) { const x = p % N, y = (p / N) | 0; if (x < mb[0]) mb[0] = x; if (y < mb[1]) mb[1] = y; if (x > mb[2]) mb[2] = x; if (y > mb[3]) mb[3] = y; } continue; } }
+      const dP = !self.__noDonorPlain && twinSkin && donor && Zd[p] && (pastedM[p] || !ownG[p]) && !f && !teeth && !newInk && !subst.has(p) && !keepT[p] && !clothesT && D[i + 3] > 200 && plainSkin(D, i) && T[i + 3] > 200 && lum(T, i) >= 450 && !redish(T, i); if (dP) { m = [T[i], T[i + 1], T[i + 2]]; if (dbg) dbg.donorPlain = (dbg.donorPlain || 0) + 1; }
       const shine = lum(D, i) >= 630 && Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2]) < 40 && !teethM[p];   // white, but not a block of teeth
-      if (!f && !teeth && !keepT[p] && !subst.has(p) && D[i + 3] > 200 && lum(D, i) >= 160 && (shine || !isMouthC(D[i], D[i + 1], D[i + 2]))) {
+      if (!dP && !f && !teeth && !keepT[p] && !subst.has(p) && D[i + 3] > 200 && lum(D, i) >= 160 && (shine || !isMouthC(D[i], D[i + 1], D[i + 2]))) {
         // a shine a touch lighter than the face (a lip highlight) is this Nibble's face colour, a touch lighter
         const mR = R[i + 3] > 200 && lum(D, i) >= lum(R, i) && dist(D, i, R, i) < 60 && isSkin(R, i) ? mapped(R, i) : null;   // over the reference's own skin there
         if (mR) { const sc = Math.min(1.12, lum(D, i) / Math.max(1, lum(R, i))); m = mR.map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
@@ -802,7 +872,11 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     for (let s0 = 0; s0 < N * N; s0++) { if (!dm[s0] || lab[s0]) continue; id++; let h = 0, t = 0, red = 0; q[t++] = s0; lab[s0] = id;
       while (h < t) { const p = q[h++], x = p % N, i = p * 4; if (T0[i] > 160 && T0[i + 1] < 110 && T0[i + 2] < 110) red++;
         for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && dm[j] && !lab[j]) { lab[j] = id; q[t++] = j; } }
-      if (red >= 25 && t < 40000) for (let k = 0; k < t; k++) fr[q[k]] = 1; }
+      if (red >= 25 && t < 40000) for (let k = 0; k < t; k++) fr[q[k]] = 1;
+      // (a big piece: the match joined to this Nibble's own open beak or mouth. Only the match: its red head and what lies
+      //  outside the mouth area; the match was lost on most Match cocks, 28 Nov)
+      else if (red >= 25 && !self.__noBigMatch) { const hd = new Uint8Array(N * N); for (let k = 0; k < t; k++) { const i = q[k] * 4; if (T0[i] > 160 && T0[i + 1] < 110 && T0[i + 2] < 110) hd[q[k]] = 1; } const hg = grow(hd, 30);
+        for (let k = 0; k < t; k++) if (!Zd[q[k]] || hg[q[k]]) fr[q[k]] = 1; if (dbg) dbg.bigMatch = t; } }
     // (the stick runs from the red head into the lips: the part of the component that is the mouth line itself is left
     // to the talking mouth: only what's well outside the lips' line, and the stick's own outline, comes back)
     const body = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (fr[p] && lum(T0, p * 4) >= 150) body[p] = 1;
@@ -874,7 +948,7 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     const sub = fromKit(donorPure, ref, { blink:false }), Dp = data(donorPure); if (mb[2] <= mb[0]) mb = [N, N, 0, 0]; if (dbg) dbg.transplant = { loose:!!donor.loose };
     for (let k = 1; k < 10; k++) { if (!frames[k] || !sub.frames[k]) continue; const Sd = data(sub.frames[k]), g = frames[k].getContext('2d', { willReadFrequently:true }), id = g.getImageData(0, 0, N, N), o = id.data;
       for (let p = 0; p < N * N; p++) { const i = p * 4, tw = Math.abs(Sd[i + 3] - Dp[i + 3]) > 8 || dist(Sd, i, Dp, i) > 8, chg = Zd[p] && (pastedM[p] || tw || (donor.loose && dist(Dp, i, T0, i) > 24));   // (where the twin's frame changes its picture, and where its face was put in; a twin in other clothes: in the mouth area only, its face whole there (its line and this one's mouth doubled otherwise). Taking a same-clothes twin's whole mouth area cut its shirt and straps flat at the area's edge: geckos, 24 Nov)
-        const mine = !pastedM[p] && (tCloth[p] || (tClothNear[p] && lum(T0, i) < 160));   // (this Nibble's own clothes or cloak there, which the twin may not wear: kept)
+        const mine = !pastedM[p] && (tCloth[p] || (tClothNear[p] && lum(T0, i) < 160) || (looseCloth && looseCloth[p]) || (eyeKeep && eyeKeep[p]));   // (this Nibble's own clothes or cloak there, which the twin may not wear: kept)
         if (!chg || mine) continue; const A = Sd; o[i] = A[i]; o[i + 1] = A[i + 1]; o[i + 2] = A[i + 2]; o[i + 3] = A[i + 3];   // (outside the mouth area: as made above)
         if ((Math.abs(A[i + 3] - T0[i + 3]) > 8 || dist(A, i, T0, i) > 8)) { const x = p % N, y = (p / N) | 0; if (x < mb[0]) mb[0] = x; if (y < mb[1]) mb[1] = y; if (x > mb[2]) mb[2] = x; if (y > mb[3]) mb[3] = y; } }
       g.putImageData(id, 0, 0); }
