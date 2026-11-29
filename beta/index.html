@@ -1070,7 +1070,9 @@ const POST_KINDS = new Set(['Wolf']);
 // (hang, kit.js: a drooling Nibble whose twin wears other clothes gives the twin's face only, and its drool stayed under every
 //  talking mouth. Its drool below the face is filled from its own picture: on the 41 such Nibbles (25 Nov) drool came off
 //  bears, wolves, beavers and geckos; on ghosts the fill left blue and pink blocks on their shaded faces, in gnome beards it
-//  left seams and drops, cocks had nothing to take, and tongues came off in pieces, so those keep it for now)
+//  left seams and drops, cocks had nothing to take, so those keep it for now. 28 Nov: hanging tongues too (AWOOGA, Tongue
+//  Out) and wide-open mouths, with each Nibble's own mouth colours learned; the tongue goes, on plaid or overalls it can
+//  leave a patch. An open gold wolf with a twin in other clothes (1228) had grey smears and its old mouth under every one)
 const HANG_KINDS = new Set(['Bear', 'Wolf', 'Beaver', 'Gecko', 'Raccoon']);
 // colours a kit's own picture wears near its jaw, never its skin (kit.js): the wolf kit's grey shirt (27 Nov)
 const KIT_CLOTHES = { 271:[[170, 170, 172]] };
@@ -1110,11 +1112,11 @@ async function kitPrepare(id) {
       const [B, K] = await Promise.all([codeImport('builder.js'), codeImport('kit.js')]);
       const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
       const cut = B.cutOriginal(im, KIT_GAPS[kind]), { art } = await fetchNibble(ref), donor = await donorFor(id, a, B);
-      const hangOff = /drool|awooga|tongue/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
+      const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
       let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }
       const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
-        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind), eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
+        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind) || (!!self.__twinSkin && kind === 'Gnome'), eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
       // (a beaver's wide AH and L used to be swapped for its small open mouth on any outfit but the reference's, for scraps
       // over collars and bows in GEAUX's sitcom (21 Nov). The kit engine keeps a Nibble's own clothes now: the all-Nibbles
       // check on a beaver of every outfit found no scraps with them, and with the swap a beaver's mouth barely opened
