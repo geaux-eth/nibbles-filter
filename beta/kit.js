@@ -275,14 +275,14 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     // (only with a twin: a colour its face shows round the mouth (the muzzle, a shine) is face, not mouth)
     let mPal = null; if (!self.__noHangPal && DnW) { const mc = new Uint32Array(32768), far = new Uint32Array(32768), tw = new Uint32Array(32768), fz = grow(Zd, 250);
       for (let p = 0; p < N * N; p++) { const i = p * 4; if (Zd[p] && DnW[i + 3] > 200) tw[bin(DnW[i], DnW[i + 1], DnW[i + 2])]++; if (T0[i + 3] < 200 || lum(T0, i) < 150) continue; const b = bin(T0[i], T0[i + 1], T0[i + 2]);
-        if (!fz[p]) far[b]++; else if (Zd[p] && dist(T0, i, DnW, i) > 50) mc[b]++; }
+        if (!fz[p]) far[b]++; else if (Z[p] && dist(T0, i, DnW, i) > 50) mc[b]++; }   // (in the mouth area itself: a hood's drawstrings just under the chin aren't the mouth, 28 Nov)
       const twN = b => { let n = 0; const r = b >> 10, g = (b >> 5) & 31, bb = b & 31; for (let dr = -1; dr <= 1; dr++) for (let dg = -1; dg <= 1; dg++) for (let db = -1; db <= 1; db++) { const R2 = r + dr, G2 = g + dg, B2 = bb + db; if (R2 < 0 || G2 < 0 || B2 < 0 || R2 > 31 || G2 > 31 || B2 > 31) continue; n += tw[(R2 << 10) | (G2 << 5) | B2]; } return n; };
       for (let b = 0; b < 32768; b++) { const r = ((b >> 10) << 3) + 4, g = (((b >> 5) & 31) << 3) + 4, bb = ((b & 31) << 3) + 4; if (!(r > g * 1.25 && r > bb * 1.05)) continue;   // (a mouth's reds, pinks and oranges only: a gold bear's face was taken for its tongue)
         if (mc[b] >= 150 && far[b] < 400 && twN(b) < 60) (mPal = mPal || new Uint8Array(32768))[b] = 1; }
       if (dbg) dbg.hangPal = mPal ? mPal.reduce((a, v) => a + v, 0) : 0; }
     for (let p = 0; p < N * N; p++) { const i = p * 4; if (T[i + 3] < 200) continue;
       if (mPal && mPal[bin(T[i], T[i + 1], T[i + 2])]) { core[p] = 1; continue; }
-      if ((T[i + 2] > 170 && T[i + 2] - T[i] > 45 && T[i + 1] > 140) || (T[i] > 200 && T[i + 1] > 70 && T[i + 2] > 100 && T[i] - T[i + 1] > 50)) core[p] = 1; }   // (a wolf's AWOOGA tongue is 255,90,120: it was left out at > 90, 28 Nov)
+      if ((T[i + 2] > 170 && T[i + 2] - T[i] > 45 && T[i + 1] > 140) || (T[i] > 200 && T[i + 1] > 90 && T[i + 2] > 100 && T[i] - T[i + 1] > 50)) core[p] = 1; }   // (a darker tongue (a wolf's AWOOGA, 255,90,120) comes from the learned colours above; lower here, a hood's red drawstrings went too)
     const lab = new Int32Array(N * N), q = new Int32Array(N * N), keep = new Uint8Array(N * N); let nb = 0;
     for (let s0 = 0; s0 < N * N; s0++) { if (!core[s0] || lab[s0]) continue; nb++; let h = 0, t = 0, near = 0; q[t++] = s0; lab[s0] = nb;
       while (h < t) { const p = q[h++], x = p % N; if (zN[p]) near++; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && core[j] && !lab[j]) { lab[j] = nb; q[t++] = j; } }
