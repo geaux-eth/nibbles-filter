@@ -37,12 +37,26 @@ for x0, x1 in runs:
     W = cv2.warpAffine(pan, A, (1000, 1000), flags=cv2.INTER_LINEAR, borderValue=(0, 255, 0))
     G = cv2.warpAffine(gm.astype(np.uint8) * 255, A, (1000, 1000), flags=cv2.INTER_NEAREST, borderValue=255) > 0
     P.append((W.astype(int), G))
+# then line the panels up again on the eyes alone: the image tool sometimes draws the eyes a little off from where they sit on
+# the head (Cock Suspicious, 30 Nov: its eyes came out higher, and the open eye's lower lid showed under the closed one)
+if os.environ.get('NOLOCAL') is None:
+    kb0 = ndimage.binary_dilation(KE, iterations=int(os.environ.get('KB', 40)))
+    ys0, xs0 = np.where(kb0); y0, y1, x0, x1 = ys0.min(), ys0.max(), xs0.min(), xs0.max()
+    g1 = cv2.cvtColor(src[y0:y1, x0:x1].astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    g2 = cv2.cvtColor(P[0][0][y0:y1, x0:x1].clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    win = cv2.createHanningWindow(g1.shape[::-1], cv2.CV_32F)
+    (dx, dy), resp = cv2.phaseCorrelate(g2, g1, win)
+    print('eye shift', round(dx, 1), round(dy, 1), 'response', round(resp, 2))
+    if resp > 0.1 and abs(dx) <= 40 and abs(dy) <= 40 and (abs(dx) > 1 or abs(dy) > 1):
+        Mt = np.float32([[1, 0, dx], [0, 1, dy]])
+        P = [(cv2.warpAffine(W.astype(np.float32), Mt, (1000, 1000), borderValue=(0, 255, 0)).astype(int),
+              cv2.warpAffine(G.astype(np.uint8) * 255, Mt, (1000, 1000), flags=cv2.INTER_NEAREST, borderValue=255) > 0) for W, G in P]
 O, OG = P[0]
 # the eye area: where the closed panel differs from the open one (solid changes), grown; never the green
 d4 = (np.abs(P[2][0] - O).sum(-1) > 70) & ~P[2][1] & ~OG
 core = ndimage.binary_opening(d4, iterations=2); lab, n = ndimage.label(core)
 sz = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, [i + 1 for i, s in enumerate(sz) if s > 300])
-kb = ndimage.binary_dilation(KE, iterations=40); keep &= kb
+kb = ndimage.binary_dilation(KE, iterations=int(os.environ.get('KB', 40))); keep &= kb   # (KB=60 when a Nibble's eyes sit lower than the kit's: Cock Suspicious kept its open eye's lower lid)
 ys, xs = np.where(keep); box = np.zeros((1000, 1000), bool); box[max(0, ys.min() - 25):ys.max() + 25, max(0, xs.min() - 25):xs.max() + 25] = True; box &= kb
 area = ndimage.binary_dilation(keep, iterations=14) & box
 lum = lambda X: X.sum(-1)

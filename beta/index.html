@@ -1008,7 +1008,8 @@ const TWIN_SKIN_KINDS = new Set();
 const eyeBase = e => String(e || '').replace(/^(Gnome .+?)\s+(Pale|Stone|Dark|Wood|Gold)\s*$/, '$1').trim();
 const EYE_SETS = { Ghost_Ghost_Angry:{ half:false }, Wolf_Wolf_Heavy:{ half:true },
   Wolf_Wolf_Hearts:{ half:true }, Wolf_Wolf_Dollar_Signs:{ half:true }, Wolf_Wolf_Suspisious:{ half:true }, Wolf_Wolf_Bruised:{ half:true },
-  Bear_Bear_Sad:{ half:true }, Bear_Bear_Dollar_Signs:{ half:true }, Bear_Bear_Suspicious:{ half:true }, Bear_Bear_Candy:{ half:true }, Bear_Bear_Angry:{ half:false }, Bear_Bear_Bruised:{ half:true }, Bear_Bear_Heavy:{ half:true } };   // (30 Nov: GEAUX's Gemini sheets; Bear Angry's half-closed panel came out a flat box. Wolf Eyelashes is left out: drawn from a white wolf, its lids broke up on dark ones)
+  Bear_Bear_Sad:{ half:true }, Bear_Bear_Dollar_Signs:{ half:true }, Bear_Bear_Suspicious:{ half:true }, Bear_Bear_Candy:{ half:true }, Bear_Bear_Angry:{ half:false }, Bear_Bear_Bruised:{ half:true }, Bear_Bear_Heavy:{ half:true },
+  Bear_Bear_Big:{ half:true }, Bear_Bear_Hearts:{ half:true }, Bear_Bear_Sparkles:{ half:true }, Cock_Cock_Dollar_Signs:{ half:true }, Cock_Cock_Heavy:{ half:true }, Cock_Cock_Suspicious:{ half:true } };   // (30 Nov: GEAUX's Gemini sheets; Bear Angry's half-closed panel came out a flat box. Wolf Eyelashes is left out: drawn from a white wolf, its lids broke up on dark ones)
 const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:'k6965b', Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
 const KIT_GAPS = { Gecko:[[380, 705]] };
 const RIG_KINDS = new Set([]);   // kinds whose talking mouths are drawn fresh (rig.js) instead of copied from the kit   // where the background shows through inside a kind's outline (the gecko's tail and neck)
