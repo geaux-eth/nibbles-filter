@@ -963,8 +963,12 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
           //  too, up to the rooster's highlight; never near-white, an eye's white stays white)
           const fd = eyeAlt.face[0] * eyeAlt.face[0] + eyeAlt.face[1] * eyeAlt.face[1] + eyeAlt.face[2] * eyeAlt.face[2], tt = fd > 0 ? (E[i] * eyeAlt.face[0] + E[i + 1] * eyeAlt.face[1] + E[i + 2] * eyeAlt.face[2]) / fd : 0;
           const shade = !self.__noShade && tt >= 0.25 && tt <= 1.45 && Math.max(E[i], E[i + 1], E[i + 2]) < 235 && Math.abs(E[i] - tt * eyeAlt.face[0]) + Math.abs(E[i + 1] - tt * eyeAlt.face[1]) + Math.abs(E[i + 2] - tt * eyeAlt.face[2]) < 45;
+          const eD = E[i] + E[i + 1] + E[i + 2] < 200;
+          // (and its own fur wherever the sheet has a colour that is neither face nor ink: what the image tool drew round
+          //  the eyes (an ear's pink, a bubble's edge, a light rim) landed as specks on other skins)
+          const tF = !self.__noOwnFur && !!lidF && T[i + 3] > 200 && Math.abs(T[i] - lidF[0]) + Math.abs(T[i + 1] - lidF[1]) + Math.abs(T[i + 2] - lidF[2]) < 60;
           if (shade) m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a highlight on black fur still reads lighter)
-          else if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = [E[i], E[i + 1], E[i + 2]];
+          else if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = tF && !eD ? furAt(p) : [E[i], E[i + 1], E[i + 2]];
           else { const sc = Math.max(0.55, Math.min(1.0, lum(E, i) / fL)); m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
           o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = E[i + 3];
           const x = p % N, y = (p / N) | 0; if (x < eb[0]) eb[0] = x; if (y < eb[1]) eb[1] = y; if (x > eb[2]) eb[2] = x; if (y > eb[3]) eb[3] = y; }

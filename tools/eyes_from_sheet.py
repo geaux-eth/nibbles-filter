@@ -79,10 +79,14 @@ for i in range(1, nb + 1):   # each eye: the hull round its colours (pupils and 
 # (and each piece the closed panel changes, whole: a black pupil at an eye's lower edge sat outside the hull of the eye's
 #  colours and stayed as the Nibble's own ink, the bears of 30 Nov; a white wolf's eye whites are its fur's colour and
 #  gave no hull at all)
+# (only pieces at the eyes themselves: the image tool redraws a muzzle's edge, an ear or a brow a little off, and the hull of
+#  that change took the muzzle top, the nose and an ear's pink onto every other skin, 30 Nov)
+nearEye = ndimage.binary_dilation(eyeZone > 0, iterations=10) if eyeZone.any() else None
 for i in range(1, n + 1):
     if sz[i - 1] < 300: continue
     yy, xx = np.where((lab == i) & kb)
     if len(yy) < 300: continue
+    if nearEye is not None and nearEye[yy, xx].mean() < 0.3: continue
     hull = cv2.convexHull(np.stack([xx, yy], 1).astype(np.int32)); cv2.fillPoly(eyeZone, [hull], 1)
 eyeHull = eyeZone > 0; eyeZone = ndimage.binary_dilation(eyeHull, iterations=10)   # (with the eye's own outline)
 keepOwn = ink & ~eyeZone
@@ -91,7 +95,9 @@ for k, (W, G) in ((3, P[1]), (4, P[2])):
     d = ndimage.binary_closing(d, iterations=2) & area & ~G & ~keepOwn
     d |= eyeZone & ~G   # (the eyes whole: where the sheet's eyes sit a pixel off the picture's, their edges showed as streaks)
     d = ndimage.binary_closing(d, iterations=12) & area & ~G   # (one piece: the gap between two eyes let a stripe show)
-    d &= ~((np.abs(W - srcI).sum(-1) < 60) & ~eyeHull & (lum(srcI) >= 200))   # (not what the sheet left as the picture: a muzzle's edge)
+    d &= ~((np.abs(W - srcI).sum(-1) < 60) & ~eyeHull)   # (not what the sheet left as the picture: a muzzle's edge)
+    d &= ~((np.abs(W - srcI).sum(-1) < 60) & ink & ~ndimage.binary_dilation(eyeC, iterations=5))   # (nor the nose beside the eyes, where the sheet left it: recoloured, an albino bear's came out gray)
+    if os.environ.get('NOTIGHT') is None: d &= ndimage.binary_dilation(eyeHull, iterations=int(os.environ.get('TIGHT', 8)))   # (the eyes and their outline only: everything else stays the Nibble's own)
     a = ndimage.gaussian_filter(d.astype(float), 0.7); a[~area] = 0
     W = W.copy(); sp = (W[..., 1] > W[..., 0] + 40) & (W[..., 1] > W[..., 2] + 40); W[sp, 1] = np.maximum(W[sp, 0], W[sp, 2])   # (the sheet's green fringe)
     L = np.zeros((1000, 1000, 4), np.uint8); L[..., :3] = W.clip(0, 255); L[..., 3] = (a.clip(0, 1) * 255).astype(np.uint8)

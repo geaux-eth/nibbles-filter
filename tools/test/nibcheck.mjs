@@ -152,7 +152,29 @@ for (const id of ids) {
           // where the layer changes this Nibble somewhere its own lines aren't the kit's (other eyes, a cap's brim over them):
           // a closed eye drawn over something it wasn't made for. Lines within 4 px of each other count as the same line
           // (closed-eye art made for this eye trait: no light colour of its own open eyes may be left showing through it)
-          if (NB.eyeSet) { for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4; if (sum(baseP, i) < 300 || face(baseP, i)) continue; if (Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]) <= 30 && Math.abs(baseP[i] - fc[0]) + Math.abs(baseP[i + 1] - fc[1]) + Math.abs(baseP[i + 2] - fc[2]) > 150) m.blinkOff++; } }
+          // closed-eye art made for this eye trait (30 Nov, after the full run; measured on the art the run caught): what shows
+          // is (a) this Nibble's own open eyes left showing inside the closed lids: an unchanged pixel in a colour the closed
+          // eyes mostly cover (a beak, a muzzle or the background aren't), and (b) its fur turned a colour that is neither a
+          // shade of the lids nor ink: an ear's pink or a light rim the image tool drew round the source Nibble's eyes.
+          // One-pixel edges don't count (a line's soft edge on any skin)
+          if (NB.eyeSet) { const bw = bx[2] - bx[0] + 1, bh = bx[3] - bx[1] + 1, at2 = (x, y) => (y - bx[1]) * bw + (x - bx[0]);
+            const dif = i => Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]), bin = (A, i) => (A[i] >> 4) * 256 + (A[i + 1] >> 4) * 16 + (A[i + 2] >> 4);
+            const morph = (M, r, keep) => { let o = M; for (let k = 0; k < r; k++) { const n = new Uint8Array(bw * bh); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { let v = keep ? 1 : 0; for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; const w = xx >= 0 && yy >= 0 && xx < bw && yy < bh ? o[yy * bw + xx] : 0; if (keep ? !w : w) { v = keep ? 0 : 1; break; } } n[y * bw + x] = v; } o = n; } return o; };   // keep=1 erode, 0 dilate
+            const open1 = M => morph(morph(M, 1, 1), 1, 0);
+            const ch = new Uint8Array(bw * bh); for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) if (dif((y * N + x) * 4) > 40) ch[at2(x, y)] = 1;
+            // inside the closed lids: the change closed up and its holes filled (flood from the box's edge)
+            const cl = morph(morph(ch, 4, 0), 4, 1), outM = new Uint8Array(bw * bh), qf = []; for (let x = 0; x < bw; x++) for (const y of [0, bh - 1]) if (!cl[y * bw + x] && !outM[y * bw + x]) { outM[y * bw + x] = 1; qf.push(y * bw + x); } for (let y = 0; y < bh; y++) for (const x of [0, bw - 1]) if (!cl[y * bw + x] && !outM[y * bw + x]) { outM[y * bw + x] = 1; qf.push(y * bw + x); }
+            for (let h = 0; h < qf.length; h++) { const p = qf[h], x = p % bw, y = (p / bw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue; const q = yy * bw + xx; if (!outM[q] && !cl[q]) { outM[q] = 1; qf.push(q); } } }
+            const lc = new Map(); for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4; if (ch[at2(x, y)] && sum(C, i) >= 60) { const k2 = bin(C, i); lc.set(k2, (lc.get(k2) || 0) + 1); } }
+            let lk = -1, ln = 0; for (const [k2, v] of lc) if (v > ln) { ln = v; lk = k2; } const lid = [(lk >> 8) * 16 + 8, ((lk >> 4) & 15) * 16 + 8, (lk & 15) * 16 + 8], ld = lid[0] * lid[0] + lid[1] * lid[1] + lid[2] * lid[2] || 1;
+            const shadeOf = (A, i) => { const t = (A[i] * lid[0] + A[i + 1] * lid[1] + A[i + 2] * lid[2]) / ld; return t >= 0.2 && t <= 1.6 && Math.abs(A[i] - t * lid[0]) + Math.abs(A[i + 1] - t * lid[1]) + Math.abs(A[i + 2] - t * lid[2]) < 60; };
+            const tot = new Map(), cov = new Map(); for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4; if (sum(baseP, i) < 200 || shadeOf(baseP, i)) continue; const k2 = bin(baseP, i); tot.set(k2, (tot.get(k2) || 0) + 1); if (ch[at2(x, y)]) cov.set(k2, (cov.get(k2) || 0) + 1); }
+            const lm = new Uint8Array(bw * bh), sm = new Uint8Array(bw * bh);
+            for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4, q = at2(x, y);
+              if (!outM[q] && Math.min(baseP[i], baseP[i + 1], baseP[i + 2]) < 250 && sum(baseP, i) >= 200 && !shadeOf(baseP, i) && dif(i) <= 30) { const k2 = bin(baseP, i), tt = tot.get(k2) || 0; if (tt >= 200 && (cov.get(k2) || 0) >= 0.5 * tt) lm[q] = 1; }
+              if (dif(i) > 60 && shadeOf(baseP, i) && sum(C, i) >= 60 && !shadeOf(C, i)) sm[q] = 1; }
+            let left = 0, spot = 0; const L1 = open1(lm), S1 = open1(sm); for (let q = 0; q < bw * bh; q++) { left += L1[q]; spot += S1[q]; }
+            m.blinkLeft = left; m.blinkSpot = spot; m.blinkOff = left + spot; }
           else if (K) { const K0 = K[0], W2 = bx[2] - bx[0] + 81, H2 = bx[3] - bx[1] + 81, X0 = bx[0] - 40, Y0 = bx[1] - 40;
             const dm = A => { const o = new Uint8Array(W2 * H2); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const X = x + X0, Y = y + Y0; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const i = (Y * N + X) * 4; if (sum(A, i) < 200) o[y * W2 + x] = 1; } return o; };
             const gr = (M, r) => { const o = new Uint8Array(M.length); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (M[y * W2 + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W2 && yy < H2) o[yy * W2 + xx] = 1; } return o; };
@@ -240,7 +262,7 @@ for (const id of ids) {
     //  gecko grin's tinted ends; the kit's teeth are checked by tools/test/teeth_check.py, which caught the fangs)
     if (m.scraps > 250) f.push('scraps ' + m.scraps); if (m.seam > 60) f.push('seam ' + m.seam);
     if (m.restFlash > 2500) f.push('restFlash ' + m.restFlash); if (m.foreign > 400) f.push('foreign ' + m.foreign);
-    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.liveOwn) f.push('liveOwn'); if (m.outside > 600) f.push('outside ' + m.outside); if (m.blinkOff > 400) f.push('blinkOff ' + m.blinkOff); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
+    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.liveOwn) f.push('liveOwn'); if (m.outside > 600) f.push('outside ' + m.outside); if (m.blinkOff > (m.blinkSpot != null ? 200 : 400)) f.push('blinkOff ' + m.blinkOff); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
     const ah = m.open.find(o => o[0] === 3); if (m.restOpen > 0.35 * ah[1]) f.push('restOpen ' + m.restOpen + '/' + ah[1]); if (r.kit ? ah[1] < 0.5 * ah[2] : m.ahChange < 2000) f.push('noOpen ' + ah[1] + (r.kit ? '/' + ah[2] : ''));
     Object.assign(rec, { kit:r.kit, rest:r.rest, m, per:r.per, fail:f }); }
   fs.appendFileSync(rf, JSON.stringify(rec) + '\n');
