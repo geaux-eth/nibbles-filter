@@ -15,7 +15,8 @@ KE = np.array(Image.open(f'faces/{KIT[kind]}/e4.webp').convert('RGBA'))[..., 3] 
 S = np.array(Image.open(sheet).convert('RGB')); src = np.array(Image.open(srcp).convert('RGB').resize((1000, 1000), Image.LANCZOS))
 r, g, b = [S[..., c].astype(int) for c in range(3)]
 green = (g > 150) & (g > r * 1.4) & (g > b * 1.4)
-cols = (~green).sum(0) > 3; runs = []; x = 0
+ys_ = np.where((~green).sum(1) > 3)[0]   # panels can touch along the bottom crop: split columns on the top 60% of the drawing
+cols = (~green[ys_.min():ys_.min() + int((ys_.max() - ys_.min()) * .6)]).sum(0) > 3; runs = []; x = 0
 while x < S.shape[1]:
     if cols[x]:
         x0 = x
@@ -23,6 +24,8 @@ while x < S.shape[1]:
         if x - x0 > 80: runs.append((x0, x))
     x += 1
 assert len(runs) == 3, f'panels found: {len(runs)}'
+# each panel runs out to the middle of the green gaps on either side (where the drawings touch lower down, nothing is cut)
+runs = [((runs[i - 1][1] + x0) // 2 if i else 0, (x1 + runs[i + 1][0]) // 2 if i < len(runs) - 1 else S.shape[1]) for i, (x0, x1) in enumerate(runs)]
 orb = cv2.ORB_create(6000); gs = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY); k1, d1 = orb.detectAndCompute(gs, None); bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
 P = []
 for x0, x1 in runs:
