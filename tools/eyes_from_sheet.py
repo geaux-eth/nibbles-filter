@@ -46,7 +46,9 @@ lum = lambda X: X.sum(-1)
 # the face colour: the commonest non-ink colour the closed panel puts where the eyes were
 C4 = P[2][0][keep & (lum(P[2][0]) > 90)]; q = (C4 // 8); kk = q[:, 0] * 1024 + q[:, 1] * 32 + q[:, 2]; mk = np.bincount(kk).argmax()
 fc = np.median(C4[kk == mk], 0)
-out = f'faces/eyes/{kind}_{trait.replace(" ", "_")}'; os.makedirs(out, exist_ok=True)
+import re
+base = re.sub(r'^(Gnome .+?)\s+(Pale|Stone|Dark|Wood|Gold)\s*$', r'\1', trait).strip()   # same rule as eyeBase in index.html
+out = f'faces/eyes/{kind}_{base.replace(" ", "_")}'; os.makedirs(out, exist_ok=True)
 # the Nibble's own lines that aren't the eyes' (its nose, its head's outline, brows away from the eyes) stay as drawn: the
 # image tool redrew them a little differently in each panel
 srcI = src.astype(int); ink = lum(srcI) < 200

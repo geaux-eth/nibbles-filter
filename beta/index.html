@@ -1003,6 +1003,8 @@ function collection(onPick, cur) {
 const TWIN_SKIN_KINDS = new Set();
 // closed-eye art per eye trait (faces/eyes/<kind>_<trait>/, made by tools/eyes_from_sheet.py from Gemini sheets); half: it has
 // its own half-closed picture (without one the eyes go straight from open to shut)
+// Gnome eye traits name the skin too ('Gnome Candy Pale', 'Gnome Candy Stone'); the eyes are drawn the same, so one sheet serves all skins.
+const eyeBase = e => String(e || '').replace(/^(Gnome .+?)\s+(Pale|Stone|Dark|Wood|Gold)\s*$/, '$1').trim();
 const EYE_SETS = { Ghost_Ghost_Angry:{ half:false }, Wolf_Wolf_Heavy:{ half:true } };
 const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:6965, Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
 const KIT_GAPS = { Gecko:[[380, 705]] };
@@ -1120,9 +1122,9 @@ async function kitPrepare(id) {
       // the kit's closed eyes are drawn for its own eyes only: a Nibble with other eyes (angry, hearts, a wolf's in a cap)
       // got the kit's lids over its own eyes, which poked out round them, or over its cap's brim (GEAUX's phone run, 30 Nov).
       // It blinks when its eyes are the kit's (closed-eye art for the other eyes is on the art list)
-      const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && refT.a.Eyes === a.Eyes) || !!self.__anyEyesBlink;
+      const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && eyeBase(refT.a.Eyes) === eyeBase(a.Eyes)) || !!self.__anyEyesBlink;
       // closed-eye art made for this eye trait (tools/eyes_from_sheet.py): it blinks with that
-      let eyeAlt = null; const eyeKey = kind + '_' + String(a.Eyes || '').replace(/ /g, '_');
+      let eyeAlt = null; const eyeKey = kind + '_' + eyeBase(a.Eyes).replace(/ /g, '_');
       if (!sameEyes && EYE_SETS[eyeKey]) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
         try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face }; } catch (e) { eyeAlt = null; } }
       const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
