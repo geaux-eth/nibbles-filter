@@ -540,6 +540,7 @@ const NIBBLES = {
   k4946: { bg:'#9ee8ff', fullFace:true },
   k500: { bg:'#ffc185', fullFace:true },
   k929b: { bg:'#8aecd3', fullFace:true },   // the beaver kit with the chipped tooth (broken-tooth beavers)
+  k4507m: { bg:'#8aecd3', fullFace:true },   // the match rooster kit: its own notched, stubbled beak with the match (Match cocks, 30 Nov)
   // the special Nibbles (robots, dissections, one of ones): their own ten mouths (and blink where they have one), made from Canva sheets
   546: { bg:'#3e3951', fullFace:true, layout:{"at":[640,664,1.35],"mb":[450,508,830,820],"eb":[0,0,0,0]} },
   2775: { bg:'#385049', fullFace:true, layout:{"at":[665,586,1.35],"mb":[574,508,756,664],"eb":[0,0,0,0]} },
@@ -799,7 +800,7 @@ new ResizeObserver(fitStage).observe($('bezel'));
 addEventListener('resize', fitStage);
 setShape('Square');
 // Each control shows a picture of its current choice; the name sits underneath.
-const FACE_AT = { k929b:[516,455,1.35], k500:[573,533,1.35], k4946:[609,582,1.35], k2757:[612,590,1.35], k5842:[611,581,1.35], 757:[608,610,1.35], 929:[516,455,1.35], 67:[564,554,1.35], 1680:[559,536,1.35], 310:[560,589,1.35], 6965:[564,519,1.35], 1992:[602,582,1.35], 5502:[566,458,1.35], 4075:[534,551,1.35], 1486:[600,560,1.35], 4248:[499,469,1.35], 3133:[560,494,1.35], 271:[560,494,1.35], 7996:[600,520,1.35], 8549:[507,533,1.35], 3385:[585,560,1.35], 8212:[496,520,1.35], 3154:[496,520,1.35] };   // face centre + zoom in the 1000px art
+const FACE_AT = { k929b:[516,455,1.35], k4507m:[560,589,1.35], k500:[573,533,1.35], k4946:[609,582,1.35], k2757:[612,590,1.35], k5842:[611,581,1.35], 757:[608,610,1.35], 929:[516,455,1.35], 67:[564,554,1.35], 1680:[559,536,1.35], 310:[560,589,1.35], 6965:[564,519,1.35], 1992:[602,582,1.35], 5502:[566,458,1.35], 4075:[534,551,1.35], 1486:[600,560,1.35], 4248:[499,469,1.35], 3133:[560,494,1.35], 271:[560,494,1.35], 7996:[600,520,1.35], 8549:[507,533,1.35], 3385:[585,560,1.35], 8212:[496,520,1.35], 3154:[496,520,1.35] };   // face centre + zoom in the 1000px art
 FACE_AT[7389] = [536, 627, 1.35];
 FACE_AT[872] = [515, 660, 1.35];
 FACE_AT[6785] = [551, 642, 1.35];
@@ -1000,6 +1001,9 @@ function collection(onPick, cur) {
 //  the sample: it took the scribbles off 550 and 2475 but cut a flat white wedge above the frown on 5 frowning gnomes, 89 -> 85,
 //  so it's off. Turn a kind on here to try it again)
 const TWIN_SKIN_KINDS = new Set();
+// closed-eye art per eye trait (faces/eyes/<kind>_<trait>/, made by tools/eyes_from_sheet.py from Gemini sheets); half: it has
+// its own half-closed picture (without one the eyes go straight from open to shut)
+const EYE_SETS = { Ghost_Ghost_Angry:{ half:false }, Wolf_Wolf_Heavy:{ half:true } };
 const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:6965, Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
 const KIT_GAPS = { Gecko:[[380, 705]] };
 const RIG_KINDS = new Set([]);   // kinds whose talking mouths are drawn fresh (rig.js) instead of copied from the kit   // where the background shows through inside a kind's outline (the gecko's tail and neck)
@@ -1009,7 +1013,8 @@ const SPECIAL_SKINS = new Set(['Red', 'Wrestler', 'Plush', 'Seawoman', 'Werewolf
 // special skins whose whole group shares a pose: one kit each, with a moving body loop played behind the face
 const KIT_GROUP = { 'Ghost:Fire':{ ref:'k2757', loop:'ghostfire', frames:48, fps:12, drawnBlink:true }, 'Ghost:Slime':{ ref:'k5842', loop:'ghostslime', frames:48, fps:12, wideFace:true, skinThrough:true }, 'Ghost:Mummy':{ ref:'k4946' }, 'Gecko:Dragon':{ ref:'k500', noBlink:/big|eyelashes/i } };
 const groupOf = a => a && KIT_GROUP[a.Character + ':' + a.Skin];
-const kitFor = t => { const a = t && t.a; if (groupOf(a)) return groupOf(a).ref; if (a && a.Character === 'Beaver' && a.Mouth === 'Broken Tooth' && kitFor0(a)) return 'k929b';   // (its own chipped tooth in every mouth: tools/chip_tooth.py)
+const kitFor = t => { const a = t && t.a; if (groupOf(a)) return groupOf(a).ref; if (a && a.Character === 'Beaver' && a.Mouth === 'Broken Tooth' && kitFor0(a)) return 'k929b';
+  if (a && a.Character === 'Cock' && a.Mouth === 'Match' && kitFor0(a) && self.__matchKit) return 'k4507m';   // (the match rooster's own beak: the plain kit beak read as a different, scraggly beak, GEAUX 30 Nov. Off until its sheets are redrawn without the match: the image tool moved the match in every beak, and with each Nibble's own match drawn back on top two matches showed)   // (its own chipped tooth in every mouth: tools/chip_tooth.py)
   return kitFor0(a); };
 const kitFor0 = a => { return a && !SPECIAL_SKINS.has(a.Skin) && !KIT_SKIP.has(a.Character + ':' + a.Skin) ? KIT_REF[a.Character] || null : null; };
 // eyes that don't blink: fire, lasers, X / knocked out, spirals, slot machines, glasses and anything worn over the eyes
@@ -1116,11 +1121,15 @@ async function kitPrepare(id) {
       // got the kit's lids over its own eyes, which poked out round them, or over its cap's brim (GEAUX's phone run, 30 Nov).
       // It blinks when its eyes are the kit's (closed-eye art for the other eyes is on the art list)
       const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && refT.a.Eyes === a.Eyes) || !!self.__anyEyesBlink;
+      // closed-eye art made for this eye trait (tools/eyes_from_sheet.py): it blinks with that
+      let eyeAlt = null; const eyeKey = kind + '_' + String(a.Eyes || '').replace(/ /g, '_');
+      if (!sameEyes && EYE_SETS[eyeKey]) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
+        try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face }; } catch (e) { eyeAlt = null; } }
       const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
       let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }
-      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && sameEyes && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
-        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind) || (!!self.__twinSkin && kind === 'Gnome'), eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
+      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && (sameEyes || !!eyeAlt) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
+        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind) || (!!self.__twinSkin && kind === 'Gnome'), eyeAlt, eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
       // (a beaver's wide AH and L used to be swapped for its small open mouth on any outfit but the reference's, for scraps
       // over collars and bows in GEAUX's sitcom (21 Nov). The kit engine keeps a Nibble's own clothes now: the all-Nibbles
       // check on a beaver of every outfit found no scraps with them, and with the swap a beaver's mouth barely opened
@@ -1130,7 +1139,7 @@ async function kitPrepare(id) {
       const exp = await B.exportFiles(res, cut.canvas), files = {};
       const drop = () => { for (const c of [cut.canvas, ...(res.frames || []), ...(res.eyes || [])]) if (c && c.getContext) c.width = c.height = 0; };
       for (const k in exp.files) files[k] = URL.createObjectURL(exp.files[k]);
-      NIBBLES[id] = { bg:cut.bg, fullFace:true, files, layout:exp.layout, jiggle:exp.layout.jig, kit:ref, twin:!!donor, twinLoose:!!(donor && donor.loose), hang:hangOff };
+      NIBBLES[id] = { bg:cut.bg, fullFace:true, files, layout:exp.layout, jiggle:exp.layout.jig, kit:ref, twin:!!donor, twinLoose:!!(donor && donor.loose), hang:hangOff, eyeSet:eyeAlt ? eyeKey : null };
       // (and with no twin on hand: the talking mouths are made without its own big mouth anyway (painted over as the
       // reference's face), so its resting face is the shut one too, or its drool flashed between words: GEAUX's Office clip)
       if (!rig && (donor || !PLAIN_MOUTH.includes(a.Mouth))) NIBBLES[id].twinRest = a.Mouth === 'Frown' ? 9 : 1;

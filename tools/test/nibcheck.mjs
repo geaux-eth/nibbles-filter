@@ -151,7 +151,9 @@ for (const id of ids) {
           const face = (A, i) => Math.abs(A[i] - fc[0]) + Math.abs(A[i + 1] - fc[1]) + Math.abs(A[i + 2] - fc[2]) < 70;
           // where the layer changes this Nibble somewhere its own lines aren't the kit's (other eyes, a cap's brim over them):
           // a closed eye drawn over something it wasn't made for. Lines within 4 px of each other count as the same line
-          if (K) { const K0 = K[0], W2 = bx[2] - bx[0] + 81, H2 = bx[3] - bx[1] + 81, X0 = bx[0] - 40, Y0 = bx[1] - 40;
+          // (closed-eye art made for this eye trait: no light colour of its own open eyes may be left showing through it)
+          if (NB.eyeSet) { for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4; if (sum(baseP, i) < 300 || face(baseP, i)) continue; if (Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]) <= 30 && Math.abs(baseP[i] - fc[0]) + Math.abs(baseP[i + 1] - fc[1]) + Math.abs(baseP[i + 2] - fc[2]) > 150) m.blinkOff++; } }
+          else if (K) { const K0 = K[0], W2 = bx[2] - bx[0] + 81, H2 = bx[3] - bx[1] + 81, X0 = bx[0] - 40, Y0 = bx[1] - 40;
             const dm = A => { const o = new Uint8Array(W2 * H2); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const X = x + X0, Y = y + Y0; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const i = (Y * N + X) * 4; if (sum(A, i) < 200) o[y * W2 + x] = 1; } return o; };
             const gr = (M, r) => { const o = new Uint8Array(M.length); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (M[y * W2 + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W2 && yy < H2) o[yy * W2 + xx] = 1; } return o; };
             const dB = dm(baseP), dK = dm(K0), gB = gr(dB, 4), gK = gr(dK, 4);

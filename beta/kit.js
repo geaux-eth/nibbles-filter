@@ -137,7 +137,7 @@ function colourMap(R, T, where, okT) {
 
 // T: this Nibble's picture (background cut, 1000 px). ref: { base, mouths[10], eyes[5] } of the kind's reference.
 // Returns { frames[10], eyes[5], mouthBox, eyeBox } in the builder's format.
-export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false, loopBody = false, front = false, donor = null, rig = null, gum = false, transplant = true, post = true, collar = true, ink = true, hang = false, clothes = null, twinSkin = false, eyeChain = false } = {}) {
+export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false, loopBody = false, front = false, donor = null, rig = null, gum = false, transplant = true, post = true, collar = true, ink = true, hang = false, clothes = null, twinSkin = false, eyeChain = false, eyeAlt = null } = {}) {
   const T = data(Timg), T0 = T.slice(), R = data(ref.base), K = ref.mouths.map(data);
   const donorPure = donor ? (() => { const c = cv(); c.getContext('2d').drawImage(donor, 0, 0, N, N); return c; })() : null;   // (the twin as it is, for its own talking frames below)
   // Gemini's panels have small dark flecks in the fur: a dark spot too small to be part of a line takes the colour around it
@@ -936,10 +936,29 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     // (and not when something worn covers the eyes: a cap pulled down over them left the lids in pieces round its brim)
     if (dbg) dbg.blinkOver = layN ? +(overN / layN).toFixed(3) : 0;
     if (!self.__noBlinkOver && layN && overN > layN * (self.__blinkOverMax || 0.03)) eb = [N, N, -1, -1];
+    // closed-eye art made for this Nibble's own eye trait: its lids in this Nibble's own face colour round them, its lines as drawn
+    if (eyeAlt && eyeAlt.e4 && !self.__noEyeAlt) { eb = [N, N, 0, 0]; const fL = Math.max(1, eyeAlt.face[0] + eyeAlt.face[1] + eyeAlt.face[2]);
+      // (the lid colour: this Nibble's own face just round the eyes, the nearest one to each pixel (a navy wolf's fur, not one
+      //  colour for every wolf: a flat black box showed round the closed eyes))
+      const A4 = data(eyeAlt.e4), lay = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (A4[p * 4 + 3] >= 8) lay[p] = 1;
+      const lg = grow(lay, 24), near = new Int32Array(N * N).fill(-1), qq = [];
+      for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; const fcOK = j => j >= 0 && j < N * N && T[j * 4 + 3] > 200 && Math.abs(T[j * 4] - lidC[0]) + Math.abs(T[j * 4 + 1] - lidC[1]) + Math.abs(T[j * 4 + 2] - lidC[2]) < 60;
+        if (lidC && fcOK(p) && fcOK(p - 4) && fcOK(p + 4) && fcOK(p - 4 * N) && fcOK(p + 4 * N)) { near[p] = p; qq.push(p); } }   // (its face colour only, never the muzzle or a line, nor a line's soft edge: those streaked down the lids)
+      for (let h = 0; h < qq.length; h++) { const p = qq[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && lg[j] && near[j] < 0) { near[j] = near[p]; qq.push(j); } }
+      const furAt = p => near[p] >= 0 ? [T[near[p] * 4], T[near[p] * 4 + 1], T[near[p] * 4 + 2]] : lidAt(p);
+      const mk = img => { const E = data(img), c = cv(), g = c.getContext('2d'), id = g.createImageData(N, N), o = id.data;
+        for (let p = 0; p < N * N; p++) { const i = p * 4; if (E[i + 3] < 8) continue; let m;
+          // (only the sheet's face colour, shaded, becomes this Nibble's: ink and the eyes' own colours (a half-open eye) as drawn)
+          if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = [E[i], E[i + 1], E[i + 2]];
+          else { const sc = Math.max(0.55, Math.min(1.0, lum(E, i) / fL)); m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
+          o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = E[i + 3];
+          const x = p % N, y = (p / N) | 0; if (x < eb[0]) eb[0] = x; if (y < eb[1]) eb[1] = y; if (x > eb[2]) eb[2] = x; if (y > eb[3]) eb[3] = y; }
+        g.putImageData(id, 0, 0); return c; };
+      const c4 = mk(eyeAlt.e4); eyes = [null, null, null, eyeAlt.e3 ? mk(eyeAlt.e3) : c4, c4]; }
     if (eb[2] < eb[0]) { eb = [0, 0, 0, 0]; eyes = [null, null, null, null, null]; }
     // the half-closed layer shows the reference's own eyes under the lid: when this Nibble's eyes are different
     // (big, hearts, dollar signs...), it goes straight from open to closed instead
-    else { let d = 0, n = 0; for (let p = 0; p < N * N; p++) { if (!EZ[p]) continue; const i = p * 4; n++; if (Math.abs(T[i + 3] - R[i + 3]) > 60 || dist(T, i, R, i) > 90) d++; }
+    else if (!(eyeAlt && eyeAlt.e4 && !self.__noEyeAlt)) { let d = 0, n = 0; for (let p = 0; p < N * N; p++) { if (!EZ[p]) continue; const i = p * 4; n++; if (Math.abs(T[i + 3] - R[i + 3]) > 60 || dist(T, i, R, i) > 90) d++; }
       if (n && d > n * 0.2) { eyes[3] = eyes[4]; eyes[1] = eyes[2] = null; } }   // (and no frown or raised brows: they'd show the reference's eyes)
   }
   // the face: everything the talking mouths and the blink touch, plus where this Nibble differs from the reference
@@ -1001,18 +1020,24 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
     for (let k = 1; k < frames.length; k++) { if (!frames[k] || !frames[k].getContext) continue; const g = frames[k].getContext('2d', { willReadFrequently:true }), id2 = g.getImageData(0, 0, N, N), o = id2.data, out = new Uint8Array(N * N);
       // (outside the twin's outline too, near the mouth: a happy gecko's own bigger jaw left its outline as strokes where its
       //  smiling twin's jaw is shorter)
-      for (let p = 0; p < N * N; p++) if (DnW && zOut[p] && DnW[p * 4 + 3] < 40 && T0[p * 4 + 3] >= 40 && o[p * 4 + 3] >= 40) out[p] = 1;   // (only there: past the Nibble's own outline too it cut the bear kit's muzzle line where it drops below the chin, 30 Nov)
+      for (let p = 0; p < N * N; p++) if (DnW && zOut[p] && DnW[p * 4 + 3] < 40 && T0[p * 4 + 3] >= 40 && o[p * 4 + 3] >= 40 && dist(o, p * 4, T0, p * 4) > 60) out[p] = 1;   // (not this Nibble's own outline left as it is: a bear's cheek edge was cut flat)   // (only there: past the Nibble's own outline too it cut the bear kit's muzzle line where it drops below the chin, 30 Nov)
       // (what's thin out there: everything a 5 px brush can't reach from a solid part. A jaw drawn below the chin is solid
       //  with its outline on its edge and stays whole)
-      const solid = grow(shrink(out, 4), 5);
-      for (let p = 0; p < N * N; p++) if (out[p] && !solid[p]) { const i = p * 4; o[i] = DnW[i]; o[i + 1] = DnW[i + 1]; o[i + 2] = DnW[i + 2]; o[i + 3] = DnW[i + 3]; ns++; }   // (the background there: the twin's)
+      if (!self.__noOutThin) // (whole thin pieces only: trimming the thin edges of a solid piece cut boxes into a surprised bear's own mouth, 30 Nov)
+      { const lab = new Int32Array(N * N), q = new Int32Array(N * N);
+        for (let s0 = 0; s0 < N * N; s0++) { if (!out[s0] || lab[s0]) continue; let h = 0, t = 0, deep = 0; q[t++] = s0; lab[s0] = 1;
+          while (h < t) { const p = q[h++], x = p % N; if (!deep && x > 2 && x < N - 3) { let all = 1; for (const d of [-3, 3, -3 * N, 3 * N]) { const j = p + d; if (j < 0 || j >= N * N || !out[j]) all = 0; } if (all) deep = 1; }
+            for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && out[j] && !lab[j]) { lab[j] = 1; q[t++] = j; } }
+          let ink = 0; for (let k2 = 0; k2 < t; k2++) if (lum(o, q[k2] * 4) < 300) ink++;   // (strokes: mostly ink; a light piece is a mouth's own fill)
+          if (!deep && ink >= t * 0.5) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = DnW[i]; o[i + 1] = DnW[i + 1]; o[i + 2] = DnW[i + 2]; o[i + 3] = DnW[i + 3]; ns++; } } }
       // (and past this Nibble's own outline, only small pieces standing apart from the drawn face: a jaw drawn below the chin is
       //  joined to it and stays whole)
-      { const o2 = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (zOut[p] && T0[p * 4 + 3] < 40 && o[p * 4 + 3] >= 40) o2[p] = 1;
+      if (!self.__noOutSmall) { const o2 = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (zOut[p] && T0[p * 4 + 3] < 40 && o[p * 4 + 3] >= 40) o2[p] = 1;
         const lab = new Int32Array(N * N), q = new Int32Array(N * N);
         for (let s0 = 0; s0 < N * N; s0++) { if (!o2[s0] || lab[s0]) continue; let h = 0, t = 0, touch = 0; q[t++] = s0; lab[s0] = 1;
           while (h < t) { const p = q[h++], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) { if (j < 0 || j >= N * N) continue; if (!o2[j] && o[j * 4 + 3] >= 40) touch++; else if (o2[j] && !lab[j]) { lab[j] = 1; q[t++] = j; } } }
-          if (t < 400 && touch < 6) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = T0[i]; o[i + 1] = T0[i + 1]; o[i + 2] = T0[i + 2]; o[i + 3] = T0[i + 3]; ns++; } } }
+          let ink = 0; for (let k2 = 0; k2 < t; k2++) if (lum(o, q[k2] * 4) < 300) ink++;
+          if (t < 400 && touch < 6 && ink >= t * 0.5) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = T0[i]; o[i + 1] = T0[i + 1]; o[i + 2] = T0[i + 2]; o[i + 3] = T0[i + 3]; ns++; } } }
       g.putImageData(id2, 0, 0); }
     if (dbg) dbg.outStray = ns; }
   const fm = cv(), fg = fm.getContext('2d'), fid = fg.createImageData(N, N);
