@@ -25,6 +25,12 @@
 //              mouths (hangLeft, both shut frames)                                                           fail > 300 px
 //   teethSkin  teeth the kit's ink closes in white (not closed in on the kit's own picture) that aren't white on the
 //              Nibble: a grin in the skin's colour                                                           fail > 400 px
+//   liveOwn    with the camera on, the Nibble resting on its own big mouth between words instead of the closed
+//              talking mouth (it talks from its twin's face)                                                  fail
+//   outside    a talking frame changing the background round the Nibble (more than 3 px out from its outline)    fail > 600 px
+//              (the kits' own jaws drop a little below the chin: ~230 px on wolves, ~400 on geckos)
+//   blinkOff   the closed-eye layer changing the Nibble where its lines round the eyes aren't the kit's (other
+//              eyes poking out, a cap's brim wiped)                                                         fail > 400 px
 //   prepare    the Nibble can't be made at all                                                               fail
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import fs from 'fs';
@@ -120,6 +126,37 @@ for (const id of ids) {
     // teeth in the wrong colour: what a kit frame's ink closes in white (and the kit's own picture doesn't close in there),
     // not white on the Nibble (a grin's teeth in a yellow, blue or green ghost's skin colour, 28 Nov)
     m.teethSkin = 0;
+    // drawn past the Nibble's outline: a talking frame changing the background round the Nibble (a kit's jaw or mouth corner
+    // reaching past this Nibble's snout, stray strokes left where its own bigger jaw was: GEAUX's gecko, 30 Nov)
+    // the camera's rest face between words: a Nibble that talks from its twin (or whose own mouth is big) must rest on the
+    // closed talking mouth, not its own picture (GEAUX's phone run, 30 Nov: the wolf's own wide-open mouth back at every pause)
+    m.liveOwn = !!(NB.twinRest && nf.liveRest && nf.liveRest(id) === 0);
+    m.outside = 0;
+    { const bgM = new Uint8Array(N * N), q = new Int32Array(N * N); let t = 0; const wh = p => { const i = p * 4; return baseP[i] > 248 && baseP[i + 1] > 248 && baseP[i + 2] > 248; };
+      for (let x = 0; x < N; x++) for (const p of [x, (N - 1) * N + x]) if (wh(p) && !bgM[p]) { bgM[p] = 1; q[t++] = p; }
+      for (let y = 0; y < N; y++) for (const p of [y * N, y * N + N - 1]) if (wh(p) && !bgM[p]) { bgM[p] = 1; q[t++] = p; }
+      for (let h = 0; h < t; h++) { const p = q[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && !bgM[j] && wh(j)) { bgM[j] = 1; q[t++] = j; } }
+      // (2 px in from the outline: its soft edge isn't the background)
+      const near = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (!bgM[p]) { const x = p % N; for (let d = -3; d <= 3; d++) { const a = p + d, b = p + d * N; if (x + d >= 0 && x + d < N) near[a] = 1; if (b >= 0 && b < N * N) near[b] = 1; } }
+      for (let k = 1; k < 10; k++) { const A = F[k]; let o = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = y * N + x; if (!bgM[p] || near[p]) continue; const i = p * 4; if (Math.abs(A[i] - baseP[i]) + Math.abs(A[i + 1] - baseP[i + 1]) + Math.abs(A[i + 2] - baseP[i + 2]) > 60) o++; } m.outside = Math.max(m.outside, o); } }
+    // the blink (GEAUX's phone run, 30 Nov: an angry ghost's own eyes poking out of the kit's closed ones, a gold wolf's cap
+    // brim wiped)
+    m.blinkOff = 0; m.blinks = false;
+    { let E4 = null; try { E4 = await load(nf.artOf(id, 'e4')); } catch (e) {}
+      if (E4 && E4.naturalWidth > 2) { m.blinks = true; const eb = L.eb, c = cv(), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.drawImage(base, 0, 0, N, N); if (eb && eb[2] > eb[0]) g.drawImage(E4, eb[0], eb[1]); else g.drawImage(E4, 0, 0, N, N); const C = px(c);
+        let bx = [N, N, 0, 0]; for (let p = 0; p < N * N; p++) { const i = p * 4; if (Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]) > 40) { const x = p % N, y = (p / N) | 0; if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y; } }
+        if (bx[2] > bx[0]) { // the face colour: the commonest light colour in the box on the closed eyes
+          const cnt = new Map(); for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4; if (sum(C, i) < 300) continue; const k2 = (C[i] >> 3) * 1024 + (C[i + 1] >> 3) * 32 + (C[i + 2] >> 3); cnt.set(k2, (cnt.get(k2) || 0) + 1); }
+          let fk = 0, fn = 0; for (const [k2, v] of cnt) if (v > fn) { fn = v; fk = k2; } const fc = [(fk >> 10) * 8 + 4, ((fk >> 5) & 31) * 8 + 4, (fk & 31) * 8 + 4];
+          const face = (A, i) => Math.abs(A[i] - fc[0]) + Math.abs(A[i + 1] - fc[1]) + Math.abs(A[i + 2] - fc[2]) < 70;
+          // where the layer changes this Nibble somewhere its own lines aren't the kit's (other eyes, a cap's brim over them):
+          // a closed eye drawn over something it wasn't made for. Lines within 4 px of each other count as the same line
+          if (K) { const K0 = K[0], W2 = bx[2] - bx[0] + 81, H2 = bx[3] - bx[1] + 81, X0 = bx[0] - 40, Y0 = bx[1] - 40;
+            const dm = A => { const o = new Uint8Array(W2 * H2); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const X = x + X0, Y = y + Y0; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const i = (Y * N + X) * 4; if (sum(A, i) < 200) o[y * W2 + x] = 1; } return o; };
+            const gr = (M, r) => { const o = new Uint8Array(M.length); for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (M[y * W2 + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W2 && yy < H2) o[yy * W2 + xx] = 1; } return o; };
+            const dB = dm(baseP), dK = dm(K0), gB = gr(dB, 4), gK = gr(dK, 4);
+            for (let y = bx[1]; y <= bx[3]; y++) for (let x = bx[0]; x <= bx[2]; x++) { const i = (y * N + x) * 4, j = (y - Y0) * W2 + (x - X0); if (Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]) <= 60) continue;
+              if ((dB[j] && !gK[j]) || (dK[j] && !gB[j])) m.blinkOff++; } } } } }
     if (K) { const enc = A => { const o = new Uint8Array(W * H), q = new Int32Array(W * H); let t = 0; const nd = (x, y) => !dark(A, (y * N + x) * 4) && sum(A, (y * N + x) * 4) >= 300;
         for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (nd(x, y) && !o[at(x, y)]) { o[at(x, y)] = 1; q[t++] = at(x, y); }
         for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if (nd(x, y) && !o[at(x, y)]) { o[at(x, y)] = 1; q[t++] = at(x, y); }
@@ -201,7 +238,7 @@ for (const id of ids) {
     //  gecko grin's tinted ends; the kit's teeth are checked by tools/test/teeth_check.py, which caught the fangs)
     if (m.scraps > 250) f.push('scraps ' + m.scraps); if (m.seam > 60) f.push('seam ' + m.seam);
     if (m.restFlash > 2500) f.push('restFlash ' + m.restFlash); if (m.foreign > 400) f.push('foreign ' + m.foreign);
-    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
+    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.liveOwn) f.push('liveOwn'); if (m.outside > 600) f.push('outside ' + m.outside); if (m.blinkOff > 400) f.push('blinkOff ' + m.blinkOff); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
     const ah = m.open.find(o => o[0] === 3); if (m.restOpen > 0.35 * ah[1]) f.push('restOpen ' + m.restOpen + '/' + ah[1]); if (r.kit ? ah[1] < 0.5 * ah[2] : m.ahChange < 2000) f.push('noOpen ' + ah[1] + (r.kit ? '/' + ah[2] : ''));
     Object.assign(rec, { kit:r.kit, rest:r.rest, m, per:r.per, fail:f }); }
   fs.appendFileSync(rf, JSON.stringify(rec) + '\n');

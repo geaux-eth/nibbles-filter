@@ -1112,10 +1112,14 @@ async function kitPrepare(id) {
       const [B, K] = await Promise.all([codeImport('builder.js'), codeImport('kit.js')]);
       const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
       const cut = B.cutOriginal(im, KIT_GAPS[kind]), { art } = await fetchNibble(ref), donor = await donorFor(id, a, B);
+      // the kit's closed eyes are drawn for its own eyes only: a Nibble with other eyes (angry, hearts, a wolf's in a cap)
+      // got the kit's lids over its own eyes, which poked out round them, or over its cap's brim (GEAUX's phone run, 30 Nov).
+      // It blinks when its eyes are the kit's (closed-eye art for the other eyes is on the art list)
+      const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && refT.a.Eyes === a.Eyes) || !!self.__anyEyesBlink;
       const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
       let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }
-      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
+      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && sameEyes && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
         donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind) || (!!self.__twinSkin && kind === 'Gnome'), eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
       // (a beaver's wide AH and L used to be swapped for its small open mouth on any outfit but the reference's, for scraps
       // over collars and bows in GEAUX's sitcom (21 Nov). The kit engine keeps a Nibble's own clothes now: the all-Nibbles
@@ -2233,7 +2237,9 @@ function loopBlink(A) {
 // (the built-in Nibbles with a big mouth of their own: their drawn talking mouths leave it out, so they rest on their shut
 // M/B/P mouth in a made video too. Found by the art sweep, 22 Nov: a tongue or drool flashing between words)
 const BUILTIN_SHUT_REST = new Set([1791, 7996, 5502, 8212, 3154, 4369, 1486]);
-const shownMouth = k => { if (k !== 0 || !(VM.rendering || VM.previewing)) return k; const N = NIBBLES[S.id]; return N && N.twinRest ? N.twinRest : BUILTIN_SHUT_REST.has(+S.id) ? 1 : k; };
+// (the camera too, while it sees a face: between words a gold wolf's own wide-open mouth, a gecko's grin and a match cock's
+// own beak came back every time GEAUX paused, 30 Nov. With nobody in front of the camera the Nibble is its own picture)
+const shownMouth = k => { if (k !== 0 || !(VM.rendering || VM.previewing || (!self.__ownRestLive && S.tracking && S.face && S.face.seen))) return k; const N = NIBBLES[S.id]; return N && N.twinRest ? N.twinRest : BUILTIN_SHUT_REST.has(+S.id) ? 1 : k; };
 function drawLoopBody(t, x, y, size) {
   const tr = S.trait, fr = tr.frames[Math.floor(t / (1000 / tr.fps)) % tr.frames.length], [lc, fc] = LOOP_C, lg = lc.getContext('2d'), fg = fc.getContext('2d');
   // the body whole, then the face faded onto it through the mask (cutting a hole and filling it would let the background show at the soft edge)
@@ -3662,6 +3668,8 @@ function vmCut(v) {
 // The voice prints: the WeSpeaker ResNet34-LM model (trained on VoxCeleb; CC BY 4.0; see models/voice/README.md),
 // its weights in 8 bits (6.7 MB), run here with TensorFlow.js (already in the page for faces). The sound is read once,
 // whole, and each second (every quarter second) gets its own 256 numbers from it.
+// (tests: the face the camera rests on between words while it sees a face; 0 is the Nibble's own picture)
+window.__nf.liveRest = id => { const keep = [S.id, S.tracking, S.face && S.face.seen]; S.id = id; S.tracking = true; if (S.face) S.face.seen = true; const k = shownMouth(0); S.id = keep[0]; S.tracking = keep[1]; if (S.face) S.face.seen = keep[2]; return k; };
 window.__nf.restOf = id => { const N = NIBBLES[id]; return N && N.twinRest ? N.twinRest : BUILTIN_SHUT_REST.has(+id) ? 1 : 0; };   // (tests: the face a made video rests on)
 window.__nf.prepare = id => kitPrepare(id); window.__nf.thumb = (el, id) => nibThumb(el, id); window.__nf.artOf = (id, n) => artURL(id, n); window.__nf.layout = id => NIBBLES[id] && NIBBLES[id].layout; window.__nf.voiceNet = async () => { try { return !!(await vmVoiceNetLoad()); } catch (e) { return String(e && e.message || e); } };   // (tests: a kit Nibble and the voice net load as on a phone)
 const VOICE_URL = 'models/voice/';   // (fetch goes by <base>: the site's own folder on live and on the debug site alike)
