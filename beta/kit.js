@@ -942,8 +942,17 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
       //  colour for every wolf: a flat black box showed round the closed eyes))
       const A4 = data(eyeAlt.e4), lay = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (A4[p * 4 + 3] >= 8) lay[p] = 1;
       const lg = grow(lay, 24), near = new Int32Array(N * N).fill(-1), qq = [];
-      for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; const fcOK = j => j >= 0 && j < N * N && T[j * 4 + 3] > 200 && Math.abs(T[j * 4] - lidC[0]) + Math.abs(T[j * 4 + 1] - lidC[1]) + Math.abs(T[j * 4 + 2] - lidC[2]) < 60;
-        if (lidC && fcOK(p) && fcOK(p - 4) && fcOK(p + 4) && fcOK(p - 4 * N) && fcOK(p + 4 * N)) { near[p] = p; qq.push(p); } }   // (its face colour only, never the muzzle or a line, nor a line's soft edge: those streaked down the lids)
+      // (which colour round the eyes is the lid's: the commonest one just above them, the forehead's. The face colour found
+      //  for the mouth is a bear's muzzle, and a black bear's lids came out as tan boxes, 30 Nov)
+      let ly0 = N, ly1 = 0; for (let p = 0; p < N * N; p++) if (lay[p]) { const y = (p / N) | 0; if (y < ly0) ly0 = y; if (y > ly1) ly1 = y; }
+      const yMid = (ly0 + ly1) >> 1, hist = new Map();
+      for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p] || ((p / N) | 0) > yMid) continue; const i = p * 4; if (T[i + 3] < 200) continue;   // (dark fur too: a black bear's is as dark as the lines, which are thin and lose the count)
+        const key = ((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3); hist.set(key, (hist.get(key) || 0) + 1); }
+      let bestK = -1, bestN = 0; for (const [key, cnt] of hist) if (cnt > bestN) { bestN = cnt; bestK = key; }
+      const lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
+      if (dbg) dbg.lidF = lidF;
+      for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; const fcOK = j => j >= 0 && j < N * N && T[j * 4 + 3] > 200 && Math.abs(T[j * 4] - lidF[0]) + Math.abs(T[j * 4 + 1] - lidF[1]) + Math.abs(T[j * 4 + 2] - lidF[2]) < 60;
+        if (lidF && fcOK(p) && fcOK(p - 4) && fcOK(p + 4) && fcOK(p - 4 * N) && fcOK(p + 4 * N)) { near[p] = p; qq.push(p); } }   // (its face colour only, never the muzzle or a line, nor a line's soft edge: those streaked down the lids)
       for (let h = 0; h < qq.length; h++) { const p = qq[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && lg[j] && near[j] < 0) { near[j] = near[p]; qq.push(j); } }
       const furAt = p => near[p] >= 0 ? [T[near[p] * 4], T[near[p] * 4 + 1], T[near[p] * 4 + 2]] : lidAt(p);
       const mk = img => { const E = data(img), c = cv(), g = c.getContext('2d'), id = g.createImageData(N, N), o = id.data;

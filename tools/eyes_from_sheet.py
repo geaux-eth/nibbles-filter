@@ -62,6 +62,14 @@ for i in range(1, nb + 1):   # each eye: the hull round its colours (pupils and 
     yy, xx = np.where(lb == i)
     if len(yy) < 300: continue
     hull = cv2.convexHull(np.stack([xx, yy], 1).astype(np.int32)); cv2.fillPoly(eyeZone, [hull], 1)
+# (and each piece the closed panel changes, whole: a black pupil at an eye's lower edge sat outside the hull of the eye's
+#  colours and stayed as the Nibble's own ink, the bears of 30 Nov; a white wolf's eye whites are its fur's colour and
+#  gave no hull at all)
+for i in range(1, n + 1):
+    if sz[i - 1] < 300: continue
+    yy, xx = np.where((lab == i) & kb)
+    if len(yy) < 300: continue
+    hull = cv2.convexHull(np.stack([xx, yy], 1).astype(np.int32)); cv2.fillPoly(eyeZone, [hull], 1)
 eyeHull = eyeZone > 0; eyeZone = ndimage.binary_dilation(eyeHull, iterations=10)   # (with the eye's own outline)
 keepOwn = ink & ~eyeZone
 for k, (W, G) in ((3, P[1]), (4, P[2])):
