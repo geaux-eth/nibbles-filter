@@ -1016,7 +1016,8 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
   // past this Nibble's own outline a talking frame may only draw a real piece of the mouth (a jaw dropping below the chin);
   // thin strokes and specks out there (a twin's or the kit's old jaw line a few pixels off, left on the background) go.
   // GEAUX's gecko, 30 Nov: three short lines hanging off the jaw in the wide mouths
-  if (!self.__noOutStray && !loopBody && !wideFace && DnW) { let ns = 0; const zOut = grow(Zd, 60);
+  if (!self.__noOutStray && !loopBody && !wideFace) { let ns = 0; const zOut = grow(Zd, 60), t0op = new Uint8Array(N * N);
+    for (let p = 0; p < N * N; p++) t0op[p] = T0[p * 4 + 3] >= 40 ? 1 : 0; const near8 = grow(t0op, 8);   // (with a twin or without: the gecko kit's strap ends hung by Nibbles of either sort)
     for (let k = 1; k < frames.length; k++) { if (!frames[k] || !frames[k].getContext) continue; const g = frames[k].getContext('2d', { willReadFrequently:true }), id2 = g.getImageData(0, 0, N, N), o = id2.data, out = new Uint8Array(N * N);
       // (outside the twin's outline too, near the mouth: a happy gecko's own bigger jaw left its outline as strokes where its
       //  smiling twin's jaw is shorter)
@@ -1038,6 +1039,34 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
           while (h < t) { const p = q[h++], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) { if (j < 0 || j >= N * N) continue; if (!o2[j] && o[j * 4 + 3] >= 40) touch++; else if (o2[j] && !lab[j]) { lab[j] = 1; q[t++] = j; } } }
           let ink = 0; for (let k2 = 0; k2 < t; k2++) if (lum(o, q[k2] * 4) < 300) ink++;
           if (t < 400 && touch < 6 && ink >= t * 0.5) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = T0[i]; o[i + 1] = T0[i + 1]; o[i + 2] = T0[i + 2]; o[i + 3] = T0[i + 3]; ns++; } } }
+      // (thin pieces reaching well out past this Nibble's own outline: the gecko kit's strap and backpack edge, left as short
+      //  strokes hanging off the jaw under it (GEAUX's 3854, 30 Nov). A jaw dropping a little below the chin is a band hugging
+      //  the outline (within 8 px) and stays; one dropping further is solid and stays)
+      if (!self.__noOutFar) { const o2 = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) if (zOut[p] && T0[p * 4 + 3] < 40 && o[p * 4 + 3] >= 10) o2[p] = 1;   // (their soft edges too, faint grey)
+        const lab = new Int32Array(N * N), q = new Int32Array(N * N);
+        for (let s0 = 0; s0 < N * N; s0++) { if (!o2[s0] || lab[s0]) continue; let h = 0, t = 0, far = 0, deep = 0; q[t++] = s0; lab[s0] = 1;
+          while (h < t) { const p = q[h++], x = p % N; if (!near8[p]) far++;
+            if (!deep && x > 2 && x < N - 3) { let all = 1; for (const d of [-3, 3, -3 * N, 3 * N]) { const j = p + d; if (j < 0 || j >= N * N || !o2[j]) all = 0; } if (all) deep = 1; }
+            for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && o2[j] && !lab[j]) { lab[j] = 1; q[t++] = j; } }
+          if (!deep && t < 1500 && far >= 4) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = T0[i]; o[i + 1] = T0[i + 1]; o[i + 2] = T0[i + 2]; o[i + 3] = T0[i + 3]; ns++; } } }
+        // (and hairs on a solid piece out there: what a 7 px brush can't cover, more than 8 px past the outline. The strap's
+        //  strokes hang off the kit jaw's own dropped outline, which is solid enough to stay)
+        if (!self.__noOutHair) { const keep = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) keep[p] = zOut[p] && T0[p * 4 + 3] < 40 && o[p * 4 + 3] >= 10 ? 1 : 0;
+          const inv = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) inv[p] = keep[p] ? 0 : 1;
+          const er = grow(inv, 3); for (let p = 0; p < N * N; p++) er[p] = er[p] ? 0 : 1; const op = grow(er, 3);
+          for (let p = 0; p < N * N; p++) if (keep[p] && !op[p] && !near8[p]) { const i = p * 4; o[i] = T0[i]; o[i + 1] = T0[i + 1]; o[i + 2] = T0[i + 2]; o[i + 3] = T0[i + 3]; ns++; } }
+      // (bits of this Nibble's own outline left standing where the rest of its bigger jaw was wiped to the twin's look: thin
+      //  pieces mostly ringed by the wiped background, GEAUX's open-mouthed gecko 3854, 30 Nov. A bear's cheek edge where its
+      //  twin is narrower borders the face and the background past the outline instead, and stays)
+      if (DnW && !self.__noOutLeft) { const rg = new Uint8Array(N * N), kept = new Uint8Array(N * N);
+        for (let p = 0; p < N * N; p++) if (zOut[p] && DnW[p * 4 + 3] < 40 && T0[p * 4 + 3] >= 40) { rg[p] = 1; if (o[p * 4 + 3] >= 40 && dist(o, p * 4, T0, p * 4) <= 60) kept[p] = 1; }
+        const lab = new Int32Array(N * N), q = new Int32Array(N * N);
+        for (let s0 = 0; s0 < N * N; s0++) { if (!kept[s0] || lab[s0]) continue; let h = 0, t = 0, deep = 0, wiped = 0, edge = 0; q[t++] = s0; lab[s0] = 1;
+          while (h < t) { const p = q[h++], x = p % N;
+            if (!deep && x > 4 && x < N - 5) { let all = 1; for (const d of [-5, 5, -5 * N, 5 * N]) { const j = p + d; if (j < 0 || j >= N * N || !kept[j]) all = 0; } if (all) deep = 1; }   // (an outline left over is up to 9 px thick: only wider than 11 px counts as solid here)
+            for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) { if (j < 0 || j >= N * N) continue;
+              if (kept[j]) { if (!lab[j]) { lab[j] = 1; q[t++] = j; } continue; } edge++; if (rg[j] && o[j * 4 + 3] < 40) wiped++; } }
+          if (!deep && t < 1500 && edge && wiped >= edge * 0.4) for (let k2 = 0; k2 < t; k2++) { const i = q[k2] * 4; o[i] = DnW[i]; o[i + 1] = DnW[i + 1]; o[i + 2] = DnW[i + 2]; o[i + 3] = DnW[i + 3]; ns++; } } }
       g.putImageData(id2, 0, 0); }
     if (dbg) dbg.outStray = ns; }
   const fm = cv(), fg = fm.getContext('2d'), fid = fg.createImageData(N, N);
