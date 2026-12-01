@@ -192,9 +192,45 @@ header .credit b{font-weight:400}
 .pk-card-n p{margin:0;font:500 14px/1.4 var(--body);color:#444;max-width:34ch}
 .pk-c{position:absolute;right:6px;bottom:6px;min-width:24px;height:24px;padding:3px 6px 0;border:2px solid var(--ink);border-radius:999px;background:var(--gold);font:400 13px/1 var(--display);text-align:center}
 
+/* Nibble Clips' first screen: its own gadget, like the filter's (a reel of Nibbled clips, captions, one button) */
+html[data-app=clips] .device:not(.clips-dev){display:none}
+html:not([data-app=clips]) .clips-dev{display:none}
+.clips-dev[hidden]{display:none}
+.cl-logo{display:flex;align-items:center;gap:2px}
+.cl-w{align-items:flex-start}
+.cl-ic{width:46px;height:46px;flex:none;transform:rotate(-10deg)}
+.cl-w{margin:0;display:flex;flex-direction:column;line-height:.84}
+.cl-w b{font:400 24px/.9 var(--display);letter-spacing:.02em;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
+.cl-w b.n{color:var(--gold)} .cl-w b.c{color:var(--cream)}
+.clips-dev .credit{margin-left:50px}
+#clCcT.on{background:var(--green)}
+.cl-screen{position:relative;width:100%;height:100%;border-radius:15px;overflow:hidden;background:#9fe8ff}
+/* the clip stands at the bottom, smaller than the screen, on its own sky colour: the top quarter is clear for the captions */
+.cl-vid{position:absolute;left:50%;bottom:0;height:76%;width:auto;max-width:none;transform:translateX(-50%);opacity:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.cl-vid.on{opacity:1}
+.cl-fx{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:none;z-index:2}
+.cl-cap{position:absolute;left:5%;right:5%;top:4%;text-align:center;font:400 28px/1.05 var(--display);letter-spacing:.02em;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;z-index:3;pointer-events:none}
+.cl-cap i{font-style:normal;color:var(--gold)}
+.cl-cap span{display:inline-block;animation:clPop .18s ease-out}
+@keyframes clPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.cl-mute{position:absolute;right:12px;bottom:12px;z-index:4;width:46px;height:46px;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);padding:5px;cursor:pointer}
+.cl-mute svg{width:100%;height:100%;display:block;fill:none;stroke:var(--ink);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.cl-mute .sp{fill:var(--gold)} .cl-mute .w{display:none} .cl-mute.on .w{display:inline} .cl-mute.on .x{display:none}
+.clips-dev .glare{z-index:4}
+.cl-steps{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cl-step{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 6px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);text-align:center}
+.cl-step .num{width:24px;height:24px;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);font:400 13px/20px var(--display);text-align:center}
+.cl-step span{font:400 11px/1.1 var(--display);letter-spacing:.02em}
+.cl-step small{font:600 11px/1.15 var(--body);opacity:.65}
+.cl-bar{padding:12px 14px 0}
+.cl-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:60px;border:3px solid var(--ink);border-radius:999px;background:var(--red);color:#fff;
+  font:400 22px/1 var(--display);letter-spacing:.04em;box-shadow:3px 4px 0 var(--ink);cursor:pointer}
+.cl-go:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.cl-go svg{width:28px;height:28px}
+.cl-note{font:600 12px/1.3 var(--body);opacity:.6;text-align:center;margin:8px 0 0}
+@media (max-height:700px){ .cl-steps small{display:none} .cl-go{height:52px;font-size:19px} }
 /* Nibble Clips (the same page with data-app="clips"): the video window is the whole page */
 html[data-app=clips] .vm{background:var(--page);align-items:flex-start;padding-top:max(16px,env(safe-area-inset-top))}
-html[data-app=clips] .vm:has(.vm-card.home){align-items:center}
 html[data-app=clips] .vm-card{max-width:520px}
 html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
 .vm-card.home #vmClose{display:none}
@@ -430,6 +466,33 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
           <path d="M44 52 L58 60 L44 68 Z" fill="#df3a4e" stroke-width="4"/>
         </svg></button><span class="lbl">Clips</span></div>
   </div></nav>
+</div>
+<div class="device clips-dev" id="clipsDev" hidden>
+  <header>
+    <div class="brand"><div class="cl-logo">
+      <svg class="cl-ic" viewBox="0 0 100 100" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round" aria-hidden="true">
+        <rect x="14" y="40" width="72" height="46" rx="7" fill="#ffd23f"/><path d="M14 40 L80 22 L85 37 Z" fill="#fff"/><path d="M33 34 L40 25 M53 29 L60 20" stroke-width="5"/>
+        <path d="M42 52 L62 63 L42 74 Z" fill="#df3a4e" stroke-width="5"/></svg>
+      <h1 class="cl-w"><b class="n">NIBBLE</b><b class="c">CLIPS</b></h1></div>
+      <div class="credit">BUILT by <b>GEAUX</b></div></div>
+    <label class="toggle on" id="clCcT"><span>CC</span><input type="checkbox" id="clCc" checked aria-label="Captions on the reel"><i></i></label>
+  </header>
+  <div class="bezel cl-bezel">
+    <div class="cl-screen" id="clScreen">
+      <video class="cl-vid" id="clVidA" playsinline muted preload="auto"></video><video class="cl-vid" id="clVidB" playsinline muted preload="auto"></video>
+      <canvas class="cl-fx" id="clFx" width="320" height="240"></canvas>
+      <div class="cl-cap" id="clCap" aria-live="off"></div>
+      <button class="cl-mute" id="clMute" type="button" aria-label="Sound on"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="sp" d="M8 15 H14 L22 8 V32 L14 25 H8 Z"/><path class="x" d="M27 15 L35 25 M35 15 L27 25"/><path class="w" d="M27 13 Q33 20 27 27 M30 9 Q39 20 30 31"/></svg></button>
+      <svg class="glare" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round"><path d="M4 19 Q4 4 19 4" stroke-width="4"/><path d="M4 26.5 L4 26.6" stroke-width="4"/></svg>
+    </div>
+  </div>
+  <div class="cl-steps">
+    <div class="cl-step"><div class="num">1</div><span>ADD A VIDEO</span><small>up to 90 s</small></div>
+    <div class="cl-step"><div class="num">2</div><span>PICK NIBBLES</span><small>one per person</small></div>
+    <div class="cl-step"><div class="num">3</div><span>CAPTIONS</span><small>words appear as said</small></div>
+  </div>
+  <div class="bar cl-bar"><label class="cl-go"><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6 V22 M7 14 L15 6 L23 14"/></svg>CHOOSE A VIDEO<input id="clFile" type="file" accept="video/*" hidden></label>
+    <p class="cl-note" id="clNote">Nothing is uploaded: it all happens on this phone.</p></div>
 </div>
 <select id="nibbleSel" aria-label="Nibble" hidden>
         <option value="4075">Ghost #4075</option>
@@ -2898,31 +2961,107 @@ async function recordAudioTracks() {
 // ---------------------------------------------------------------------------
 var VM = { cap:{ on:false, style:'pop', words:null, busy:false, err:null }, lm:null, url:null, dur:0, people:[], timeline:[], cast:{}, mirror:{}, main:0, bg:'Random', music:'', shape:null, flip:null, same:{}, text:'', textAt:'top', rendering:false, cancel:false }; window.__vm = VM;
 const vmBody = () => $('vmBody');
-function vmShow(title, html, info) { vmQuiet(); $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio', 'home');
+function vmShow(title, html, info) { vmQuiet(); if (APP === 'clips' && CL.on) { reelStop(); $('clipsDev').hidden = true; } $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio', 'home');
   // the how-to for this step lives behind the "i" button, not on the page
   const ib = $('vmInfo'); ib.hidden = !info; ib.onclick = () => { const old = $('vmTip'); if (old) { old.remove(); return; }
     const t = document.createElement('div'); t.className = 'vm-tip'; t.id = 'vmTip'; t.innerHTML = (typeof info === 'function' ? info() : info) + '<button class="vm-x" type="button" aria-label="Close">✕</button>';
     t.querySelector('.vm-x').onclick = () => t.remove(); ib.after(t); if ($('vmRepGo')) vmReportWire(); }; const old = $('vmTip'); if (old) old.remove(); }
 // closing the window silences it: the finished video loops with its sound, and hidden it would go on playing
 function vmQuiet() { document.querySelectorAll('#vm video, #vm audio').forEach(m => { try { m.pause(); } catch (e) {} }); }
-function vmHide() { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove();
-  if (APP === 'clips') setTimeout(() => { if ($('vm').hidden) clipsHome(); }, 0); }   // (Nibble Clips is this window: closed, it's back on its first screen)
-// Nibble Clips' first screen: add a video. (The filter's own button opens Nibble Clips instead)
+function vmHide(quiet) { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove();
+  if (APP === 'clips' && !quiet) setTimeout(() => { if ($('vm').hidden) clipsHome(); }, 0); }   // (in Nibble Clips, closing the window goes back to its first screen)
+// Nibble Clips' first screen: a reel of Nibbled clips with their captions, and one button to add your own video.
+// (The filter's own Clips button opens this page.) Each clip's words and their times, in seconds from the clip's start.
+const REEL = [
+  { src:'reel/geaux_bonkd', who:'Bear #4248', sky:'#a1edfb', lines:[[[0.72, 'GUYS...']], [[2.15, 'HAVE'], [2.40, 'YOU'], [2.72, 'PLAYED'], [3.12, 'BONKD?', 1]]] },
+];
+const CL = { i:0, sound:false, cc:true, on:false, raf:0, fxT:0, fxKind:0, ac:null, vids:null };
 function clipsHome() {
-  vmShow('Nibble Clips', `
-    <p class="clips-lead">Turn everyone in your video into a Nibble, with captions.</p>
-    <ol class="clips-steps"><li><b>Add a video</b> of up to 90 seconds.</li><li><b>Pick a Nibble</b> for each person in it.</li><li><b>Add captions</b>, words and music, then save.</li></ol>
-    <label class="vm-go" style="display:block;text-align:center">Choose a video<input id="vmFile" type="file" accept="video/*" hidden></label>
-    <p class="note">Works best when faces look toward the camera. Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.</p>`);
-  document.querySelector('.vm-card').classList.add('home');
-  $('vmFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) vmAnalyse(f, vmGrabAudio(f)); };   // (the sound starts here, during the tap)
+  vmHide(true); $('clipsDev').hidden = false; $('clNote').textContent = `Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.`;
+  reelStart();
+}
+function reelSrc(v, c) { v.src = c.src + (v.canPlayType('video/webm; codecs="vp9,opus"') ? '.webm' : '.mp4'); }
+// (the screen behind a clip takes the clip's own sky colour as the video shows it, read from its top corner: a written colour
+//  is a shade off after the video's compression, and the clip's edge showed as a line)
+function reelSky(v) { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(v, 4, 4, 8, 8, 0, 0, 1, 1);
+  const d = g.getImageData(0, 0, 1, 1).data; $('clScreen').style.background = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) {} }
+function reelStart() {
+  if (CL.on) return; CL.on = true; const A = $('clVidA'), B = $('clVidB'); CL.vids = [A, B];
+  for (const v of CL.vids) { v.muted = !CL.sound; v.playsInline = true; v.setAttribute('playsinline', ''); }
+  $('clScreen').style.background = REEL[CL.i].sky || '#000'; reelSrc(A, REEL[CL.i]); A.classList.add('on'); A.currentTime = 0; A.play().catch(() => {});
+  reelSrc(B, REEL[(CL.i + 1) % REEL.length]); B.load();
+  A.onended = B.onended = e => { if (e.target.classList.contains('on')) reelNext(); };
+  A.onplaying = B.onplaying = e => { if (e.target.classList.contains('on')) reelSky(e.target); };
+  cancelAnimationFrame(CL.raf); const tick = () => { reelDraw(); CL.raf = requestAnimationFrame(tick); }; CL.raf = requestAnimationFrame(tick);
+}
+function reelStop() { CL.on = false; cancelAnimationFrame(CL.raf); for (const v of CL.vids || []) try { v.pause(); } catch (e) {} $('clFx').style.display = 'none'; }
+// the cut between clips: a TV glitch, the rainbow test card with its beep, then (next cut) static with its hiss
+function reelNext() {
+  const [A, B] = CL.vids, cur = A.classList.contains('on') ? A : B, nxt = cur === A ? B : A;
+  CL.fxKind = (CL.fxKind + 1) % 2; CL.fxT = performance.now(); $('clFx').style.display = 'block'; glitchSound(CL.fxKind ? 'bars' : 'static', 0.5);
+  CL.i = (CL.i + 1) % REEL.length; nxt.currentTime = 0; nxt.muted = !CL.sound; setTimeout(() => { $('clScreen').style.background = REEL[CL.i].sky || '#000'; }, 250);
+  setTimeout(() => { if (!CL.on) return; cur.classList.remove('on'); nxt.classList.add('on'); nxt.play().catch(() => {});
+    reelSrc(cur, REEL[(CL.i + 1) % REEL.length]); if (REEL.length > 1) cur.load(); }, 250);
+}
+function reelDraw() {
+  const v = CL.vids.find(x => x.classList.contains('on')), c = REEL[CL.i], el = $('clCap');
+  // captions: the line being said, its words popping in as they're said (never over the Nibble: the top of the picture is sky)
+  let html = '';
+  if (CL.cc && v && c && $('clFx').style.display === 'none') { const t = v.currentTime;
+    const L = c.lines.filter(l => l[0][0] <= t + 0.02).pop(), nx = c.lines[c.lines.indexOf(L) + 1];
+    if (L && (!nx || t < nx[0][0]) && t < L[L.length - 1][0] + 1.6) CL.line = L, html = L.filter(w => w[0] <= t + 0.02).map(w => w[2] ? `<span><i>${w[1]}</i></span>` : `<span>${w[1]}</span>`).join(' '); }
+  if (el.dataset.h !== html) { // (only the new word pops: the ones already there stay put)
+    const old = el.dataset.h || ''; el.dataset.h = html;
+    if (html.startsWith(old) && old) { const tmp = document.createElement('div'); tmp.innerHTML = html; const add = [...tmp.children].slice(el.children.length); for (const a of add) el.append(' ', a); }
+    else { // a new line: sized once for all its words, as big as fits in the sky over the clip (never down onto the Nibble)
+      const L = CL.line || [], full = L.map(w => w[2] ? `<span><i>${w[1]}</i></span>` : `<span>${w[1]}</span>`).join(' ');
+      const room = $('clScreen').clientHeight * 0.24 - el.offsetTop; let fs = 28; el.style.visibility = 'hidden'; el.innerHTML = full; el.style.fontSize = fs + 'px';
+      while (fs > 14 && el.offsetHeight > room) { fs -= 2; el.style.fontSize = fs + 'px'; }
+      el.innerHTML = html; el.style.visibility = ''; } }
+  const fx = $('clFx'); if (fx.style.display === 'none') return;
+  const k = (performance.now() - CL.fxT) / 500; if (k >= 1) { fx.style.display = 'none'; return; }
+  drawGlitch(fx, CL.fxKind ? 'bars' : 'static', k);
+}
+// TV glitches, drawn small and blown up (chunky like an old set): 'bars' the rainbow test card that rolls and tears,
+// 'static' snow with a dark band rolling through. k runs 0..1 over the effect.
+function drawGlitch(cv, kind, k) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  if (kind === 'bars') {
+    const C = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'], roll = (k * 3 * H) % H, tear = Math.sin(k * 40) * 14 * (1 - k);
+    for (let y = 0; y < H; y += 4) { const yy = (y + roll) % H, dx = Math.random() < 0.08 ? (Math.random() - 0.5) * 30 : tear * Math.sin(y / 9);
+      if (yy < H * 0.72) C.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * W / 7 + dx, y, W / 7 + 1, 4); });
+      else if (yy < H * 0.8) C.slice().reverse().forEach((c, i) => { g.fillStyle = i % 2 ? '#111' : c; g.fillRect(i * W / 7 + dx, y, W / 7 + 1, 4); });
+      else { g.fillStyle = ['#00214c', '#fff', '#32006a', '#131313'][Math.floor((W / 4 + dx) / (W / 4)) % 4] || '#131313'; g.fillRect(0, y, W, 4); for (let i = 0; i < 4; i++) { g.fillStyle = ['#00214c', '#fff', '#32006a', '#131313'][i]; g.fillRect(i * W / 4 + dx, y, W / 4 + 1, 4); } } }
+  } else {
+    const im = g.createImageData(W, H), d = im.data, band = ((k * 1.6) % 1) * H;
+    for (let y = 0; y < H; y++) { const dark = Math.abs(y - band) < H * 0.08 ? 0.45 : 1; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, v = Math.random() * 255 * dark; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } }
+    g.putImageData(im, 0, 0);
+  }
+  // fading in and out at the ends so the cut feels like a channel flick, not a wall
+  cv.style.opacity = Math.min(1, k * 8, (1 - k) * 6).toFixed(2);
+}
+// their sounds: the test card's 1 kHz beep, static's hiss (white noise through a band filter). Only with sound on.
+function glitchSound(kind, dur) {
+  if (!CL.sound) return; try {
+    const ac = CL.ac || (CL.ac = audioCtx()), t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + dur - 0.08); g.gain.linearRampToValueAtTime(0, t + dur);
+    if (kind === 'bars') { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1000; o.connect(g); o.start(t); o.stop(t + dur); }
+    else { const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3500; f.Q.value = 0.6; s.buffer = b; s.connect(f); f.connect(g); s.start(t); }
+  } catch (e) {} }
+if (APP === 'clips') {
+  $('clMute').onclick = () => { CL.sound = !CL.sound; $('clMute').classList.toggle('on', CL.sound); $('clMute').setAttribute('aria-label', CL.sound ? 'Sound off' : 'Sound on');
+    for (const v of CL.vids || []) v.muted = !CL.sound; if (CL.sound) { try { CL.ac = CL.ac || audioCtx(); CL.ac.resume(); } catch (e) {} const v = (CL.vids || []).find(x => x.classList.contains('on')); if (v) v.play().catch(() => {}); } };
+  $('clCc').onchange = e => { CL.cc = e.target.checked; $('clCcT').classList.toggle('on', CL.cc); };
+  $('clFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; reelStop(); $('clipsDev').hidden = true; vmAnalyse(f, vmGrabAudio(f)); };   // (the sound starts here, during the tap)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const v of CL.vids || []) try { v.pause(); } catch (e) {} } else if (CL.on) { const v = (CL.vids || []).find(x => x.classList.contains('on')); if (v) v.play().catch(() => {}); } });
 }
 $('vidBtn').onclick = () => {
   if (APP === 'clips') return clipsHome();
   if (S.recorder) { setStatus('x', 'Stop recording first.'); return; }
   location.href = new URL(CODE + 'clips/', document.baseURI).href;
 };
-$('vmClose').onclick = () => { try { VM.pv && VM.pv.pause(); } catch (e) {} try { ED.v && ED.v.pause(); } catch (e) {} edPreviewOff(); if (VM.rendering) vmStop(true); VM.cancel = true; vmHide(); if (APP === 'clips') clipsHome(); };
+$('vmClose').onclick = () => { try { VM.pv && VM.pv.pause(); } catch (e) {} try { ED.v && ED.v.pause(); } catch (e) {} edPreviewOff(); if (VM.rendering) vmStop(true); VM.cancel = true; vmHide(); };
 
 // the sound, as a loudness curve (50 per second), straight from the file
 // The clip's sound, recorded by playing it (silently) through the sound engine. iPhones can't unpack the sound straight
