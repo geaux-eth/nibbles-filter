@@ -147,6 +147,11 @@ header .credit b{font-weight:400}
 .tool:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .tool.hot{background:var(--red);color:#fff}
 .tools .pop{top:auto;bottom:calc(100% + 10px)}
+.capw{position:relative;min-width:0;display:flex}
+.capw .tool{flex:1;padding-right:34px}
+.cap-i{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:2px 0 0;border:2px solid var(--ink);border-radius:50%;background:var(--cream);
+  font:800 16px/1 var(--body);font-style:italic;cursor:pointer}
+.cap-i[aria-expanded=true]{background:var(--ink);color:#fff}
 .trk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:7px 10px 5px;
   font:400 14px/1.1 var(--display);letter-spacing:.02em;cursor:pointer}
 .trk.on{background:var(--gold);box-shadow:2px 2px 0 var(--ink)}
@@ -438,13 +443,19 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
   </div>
 
   <div class="tools">
-    <button class="tool" id="musicBtn" type="button" aria-expanded="false">Music</button>
+    <div class="capw"><button class="tool" id="capBtn" type="button" aria-pressed="false">Captions</button><button class="cap-i" id="capInfo" type="button" aria-label="About live captions" aria-expanded="false">i</button></div>
+    <button class="tool" id="musicBtn" type="button" aria-expanded="false" hidden>Music</button>
     <button class="tool" id="sfxBtn" type="button" aria-expanded="false">Sound FX</button>
     <div class="pop" id="musicPop" hidden>
       <h4>Background music</h4><div class="prow" id="trkRow" style="display:grid;gap:6px"></div>
       <h4>Volume</h4><input class="vol" id="musicVol" type="range" min="0" max="100" value="45" aria-label="Music volume">
       <div class="prow"><button class="chipb seg" id="hpBtn" type="button">Headphones</button></div>
       <p class="note" id="musicNote">Music goes into your saved clips. With the camera on it only plays out loud if you turn on Headphones, so the mic doesn't hear it.</p>
+    </div>
+    <div class="pop" id="capPop" hidden>
+      <h4>Live captions</h4>
+      <p class="note">Your words show on screen as you talk, and they go into your recordings.</p>
+      <p class="note">Your browser turns speech into words: on iPhone your voice goes to Apple to be read, in Chrome to Google. Nothing is kept by Nibble FILTER. It doesn't work in Firefox.</p>
     </div>
     <div class="pop" id="sfxPop" hidden>
       <h4>Sound FX: tap to play, they go into your clip</h4><div class="pads" id="pads"></div>
@@ -2508,6 +2519,7 @@ function frame(now) {
   drawBackground();
   drawNibble(now);
   drawText();
+  drawLiveCaps(now);
   drawDebug();
   requestAnimationFrame(frame);
 }
@@ -2653,6 +2665,53 @@ function paintText(L, cx, cy) {
     }
     if (!TX.outline && !box) { ctx.shadowColor = 'rgba(22,22,22,.55)'; ctx.shadowBlur = fs * 0.12; ctx.shadowOffsetX = ctx.shadowOffsetY = fs * 0.04; }   // plain text still reads over any background
     ctx.fillStyle = TX.color; ctx.fillText(l, cx, y);
+  });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Live captions: what you say, written on screen as you say it (and so in recordings). The browser's own speech reader
+// does it (Safari's goes through Apple, Chrome's through Google; none in Firefox): the private one Nibble Clips uses
+// is too slow to keep up live on a phone. The words sit in the open space round the Nibble, never on it, in the
+// caption look of Nibble Clips (Frankys, white with an ink edge, the newest word gold), and clear after a pause.
+// ---------------------------------------------------------------------------
+const LC = { on:false, rec:null, text:'', at:0, fin:false };
+function liveCaps(on) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (on && !SR) { setStatus('x', 'Live captions don’t work in this browser. Try Safari or Chrome.', 'err', 4500); return; }
+  LC.on = on; $('capBtn').classList.toggle('on', on); $('capBtn').setAttribute('aria-pressed', on);
+  if (!on) { const r = LC.rec; LC.rec = null; LC.text = ''; try { r && r.abort(); } catch (e) {} return; }
+  const r = new SR(); LC.rec = r; r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+  r.onresult = e => { let fin = '', int = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else int += t; }
+    const t = (fin || int).trim(); if (!t) return; LC.text = t; LC.fin = !!fin && !int; LC.at = performance.now(); };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { liveCaps(false); setStatus('x', 'Captions need the microphone. Allow it for this page and try again.', 'err', 4500); } };
+  r.onend = () => { if (LC.on && LC.rec === r) try { r.start(); } catch (e) {} };   // (phones stop listening after a while: keep going)
+  try { r.start(); } catch (e) { liveCaps(false); }
+}
+function drawLiveCaps(now) {
+  if (!LC.on || !LC.text || now - LC.at > (LC.fin ? 2600 : 4000)) return;
+  const W = stage.width, H = stage.height, m = Math.min(W, H);
+  const words = LC.text.toUpperCase().split(/\s+/).filter(Boolean).slice(-5);   // the last few words: they follow along as you talk, big enough to read
+  // the open space round the Nibble: above its head first; not where the on-screen text is
+  let regions = []; try { regions = freeRegions() || []; } catch (e) {} const tr = TX.on && TX.rect;
+  if (tr) regions = regions.filter(([x0, y0, x1, y1]) => x1 <= tr[0] || x0 >= tr[0] + tr[2] || y1 <= tr[1] || y0 >= tr[1] + tr[3]);
+  const top = regions.find(r => r[0] === 0 && r[2] === W) || regions.reduce((a, r) => (r[2] - r[0]) * (r[3] - r[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? r : a, regions[0] || [0, 0, W, H * 0.25]);
+  const [rx0, ry0, rx1, ry1] = top, mg = m * 0.025, maxW = rx1 - rx0 - 2 * mg, maxH = ry1 - ry0 - 2 * mg;
+  ctx.save(); ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  let fs = m * 0.09, rows, sp;
+  for (let i = 0; i < 24; i++) {   // as big as fits, two lines at most
+    ctx.font = `400 ${fs}px Frankys, 'Lilita One', 'Arial Black', sans-serif`; sp = Math.max(ctx.measureText(' ').width, fs * 0.32); rows = [[]]; let rw = 0;
+    for (const w of words) { const wd = ctx.measureText(w).width; if (rw && rw + sp + wd > maxW) { rows.push([]); rw = 0; } rows[rows.length - 1].push([w, wd]); rw += (rw ? sp : 0) + wd; }
+    if ((rows.length <= 2 && rows.length * fs * 1.12 <= maxH) || fs < m * 0.035) break;
+    fs *= 0.9;
+  }
+  if (rows.length > 2) rows = rows.slice(-2);
+  const y0 = ry0 + mg + Math.max(0, (maxH - rows.length * fs * 1.12) / 2) * (ry0 === 0 ? 0.35 : 0.5);
+  rows.forEach((r, i) => {
+    let x = (rx0 + rx1) / 2 - (r.reduce((a, w) => a + w[1], 0) + sp * (r.length - 1)) / 2; const y = y0 + i * fs * 1.12;
+    r.forEach(([w, wd], j) => { const last = i === rows.length - 1 && j === r.length - 1 && !LC.fin;
+      ctx.lineWidth = fs * 0.2; ctx.strokeStyle = '#161616'; ctx.fillStyle = '#161616'; ctx.strokeText(w, x + fs * 0.05, y + fs * 0.06); ctx.fillText(w, x + fs * 0.05, y + fs * 0.06);
+      ctx.strokeText(w, x, y); ctx.fillStyle = last ? '#ffd23f' : '#ffffff'; ctx.fillText(w, x, y); x += wd + sp; });
   });
   ctx.restore();
 }
@@ -2937,13 +2996,15 @@ for (const [id, name] of PADS) {
   $('pads').appendChild(b);
 }
 function togglePop(btn, pop) {
-  const open = pop.hidden; ['musicPop', 'sfxPop'].forEach(p => { $(p).hidden = true; }); $('musicBtn').setAttribute('aria-expanded', 'false'); $('sfxBtn').setAttribute('aria-expanded', 'false');
+  const open = pop.hidden; ['musicPop', 'sfxPop', 'capPop'].forEach(p => { $(p).hidden = true; }); $('capInfo').setAttribute('aria-expanded', 'false'); $('musicBtn').setAttribute('aria-expanded', 'false'); $('sfxBtn').setAttribute('aria-expanded', 'false');
   $('sfxBtn').classList.remove('on');
-  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop.id === 'sfxPop') btn.classList.add('on'); wakeAudio(); PADS.forEach(([id]) => sound(id).catch(() => {})); }
+  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop.id === 'sfxPop') { btn.classList.add('on'); wakeAudio(); PADS.forEach(([id]) => sound(id).catch(() => {})); } }
 }
 $('musicBtn').onclick = () => { drawTracks(); togglePop($('musicBtn'), $('musicPop')); };
 $('sfxBtn').onclick = () => togglePop($('sfxBtn'), $('sfxPop'));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('sfxBtn').classList.remove('on'); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('capPop').hidden = true; $('capInfo').setAttribute('aria-expanded', 'false'); $('sfxBtn').classList.remove('on'); } });
+$('capInfo').onclick = () => togglePop($('capInfo'), $('capPop'));
+$('capBtn').onclick = () => liveCaps(!LC.on);
 // the recorder's sound: mic + music + sound board
 async function recordAudioTracks() {
   const mic = (await getMic()).filter(tr => tr.readyState === 'live');
