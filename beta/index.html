@@ -3081,7 +3081,26 @@ function reelDraw() {
       el.innerHTML = html; el.style.visibility = ''; } }
   const fx = $('clFx'); if (fx.style.display === 'none') return;
   const k = (performance.now() - CL.fxT) / 500; if (k >= 1) { fx.style.display = 'none'; return; }
-  drawGlitch(fx, CL.fxKind ? 'bars' : 'static', k);
+  fx.style.opacity = drawGlitch(fx, CL.fxKind ? 'bars' : 'static', k).toFixed(2);
+}
+// TV glitch cuts (the Look tab's Cut effect): at every cut from one person (or one layout) to the next, half a second
+// of the rainbow test card or static, with its beep or hiss in the video's sound; "both" takes turns
+function vmCutTimes() {
+  const T = VM.timeline || [], Sh = VM.tlShow || [], key = T.length + '/' + T.join('') + '/' + Sh.map(x => x ? x.show + (x.with ?? '') : '').join();
+  if (vmCutTimes.key === key) return vmCutTimes.c;
+  const c = []; for (let k = 1; k < T.length; k++) { const a = Sh[k - 1], b = Sh[k];
+    if (T[k] !== T[k - 1] || (a ? a.show + (a.with ?? '') : '') !== (b ? b.show + (b.with ?? '') : '')) { const t = k * 0.05; if (!c.length || t - c[c.length - 1] > 0.7) c.push(t); } }
+  vmCutTimes.key = key; vmCutTimes.c = c; return c;
+}
+const GLI = { pre:0.2, dur:0.45, cv:null, heard:-1 };
+function vmGlitchAt(t) {
+  if (!VM.glitch) return; const C = vmCutTimes(), i = C.findIndex(ct => t >= ct - GLI.pre && t < ct - GLI.pre + GLI.dur); if (i < 0) return;
+  const kind = VM.glitch === 'mix' ? (i % 2 ? 'static' : 'bars') : VM.glitch, k = (t - (C[i] - GLI.pre)) / GLI.dur;
+  if (!GLI.cv) { GLI.cv = document.createElement('canvas'); GLI.cv.width = 320; GLI.cv.height = 240; }
+  const a = drawGlitch(GLI.cv, kind, k); ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(GLI.cv, 0, 0, stage.width, stage.height); ctx.restore();
+  // its sound, once per cut: into the video being made (and out loud), or out loud in the preview while it plays
+  const play = VM.rendering ? VM.glDest : (VM.previewing && ED.v && !ED.v.paused) ? [AU.out] : null;
+  if (play && GLI.heard !== i + '/' + VM.glRun) { GLI.heard = i + '/' + VM.glRun; glitchSound(kind, Math.max(0.1, GLI.dur * (1 - k)), play); }
 }
 // TV glitches, drawn small and blown up (chunky like an old set): 'bars' the rainbow test card that rolls and tears,
 // 'static' snow with a dark band rolling through. k runs 0..1 over the effect.
@@ -3099,12 +3118,12 @@ function drawGlitch(cv, kind, k) {
     g.putImageData(im, 0, 0);
   }
   // fading in and out at the ends so the cut feels like a channel flick, not a wall
-  cv.style.opacity = Math.min(1, k * 8, (1 - k) * 6).toFixed(2);
+  return Math.min(1, k * 8, (1 - k) * 6);
 }
 // their sounds: the test card's 1 kHz beep, static's hiss (white noise through a band filter). Only with sound on.
-function glitchSound(kind, dur) {
-  if (!CL.sound) return; try {
-    const ac = CL.ac || (CL.ac = audioCtx()), t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+function glitchSound(kind, dur, to) {
+  if (!CL.sound && !to) return; try {
+    const ac = to ? to[0].context : CL.ac || (CL.ac = audioCtx()), t = ac.currentTime, g = ac.createGain(); if (to) to.forEach(d => g.connect(d)); else g.connect(ac.destination);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + dur - 0.08); g.gain.linearRampToValueAtTime(0, t + dur);
     if (kind === 'bars') { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1000; o.connect(g); o.start(t); o.stop(t + dur); }
     else { const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -4566,7 +4585,7 @@ function vmRandom(keepMain) {
 }
 // Undo: every change first saves how things were. "Start over" goes back to the first choices.
 function vmSnap() {
-  return { j:JSON.stringify({ cap:{ on:VM.cap.on, style:VM.cap.style, words:VM.cap.words }, cast:VM.cast, same:VM.same, flip:VM.flip, group:VM.group, sing:VM.sing, bg:VM.bg, music:VM.music, shape:VM.shape, text:VM.text, textAt:VM.textAt, lines:VM.lines, main:VM.main, back:VM.back || null, backAll:!!VM.backAll }),
+  return { j:JSON.stringify({ cap:{ on:VM.cap.on, style:VM.cap.style, words:VM.cap.words }, cast:VM.cast, same:VM.same, flip:VM.flip, group:VM.group, sing:VM.sing, bg:VM.bg, music:VM.music, shape:VM.shape, text:VM.text, textAt:VM.textAt, glitch:VM.glitch || '', lines:VM.lines, main:VM.main, back:VM.back || null, backAll:!!VM.backAll }),
     people:VM.people.slice() };
 }
 function vmRestoreSnap(s) {
@@ -4679,7 +4698,7 @@ function vmStudio() {
   if ($('edPart')) $('edPart').onclick = () => { v.pause(); edPreviewOff(); vmAnalyse(VM.file, null, VM.full > VM_MAX ? { pick:true } : { whole:true }); };
   $('edOrig').onclick = () => { const on = $('edView').classList.toggle('nib'); $('edOrig').classList.toggle('on', !on); };
   $('edScrub').oninput = e => { v.currentTime = +e.target.value; edTick(); };
-  v.onplay = () => { const b = $('edPP'); if (b) b.textContent = '❚❚'; ED.raf = requestAnimationFrame(edTick); };
+  v.onplay = () => { const b = $('edPP'); if (b) b.textContent = '❚❚'; VM.glRun = (VM.glRun || 0) + 1; ED.raf = requestAnimationFrame(edTick); };
   v.onpause = () => { const b = $('edPP'); if (b) b.textContent = '▶'; edTick(); };
   v.onseeked = () => edTick();
   document.querySelectorAll('.vm-tabs button').forEach(b => b.onclick = () => { VM.tab = b.dataset.tab; vmTabShow(); });
@@ -4839,6 +4858,7 @@ function vmLookTab(el) {
       <label>Shape<select id="vmShape">${opt(Object.keys(ASPECTS).map(k => [k, VID_SHAPE_TXT[k]]), VM.shape)}</select></label>
       <label class="vm-txt">Words on the video<input id="vmText" type="text" maxlength="60" placeholder="e.g. Happy Birthday Mom!" value="${esc(VM.text || '')}"></label>
       <label>Where<select id="vmTextAt">${opt([['top', 'Top'], ['bottom', 'Bottom']], VM.textAt)}</select></label>
+      <label>Cut effect<select id="vmGlitch">${opt([['', 'None'], ['mix', 'TV glitch: both'], ['bars', 'TV glitch: color bars'], ['static', 'TV glitch: static']], VM.glitch || '')}</select></label>
     </div>`;
   $('vmBg').onchange = e => { const v = e.target.value;
     if (v === '+add') { e.target.value = VM.bg; addBackground(name => { vmDo(() => { VM.bg = name; }); const s = $('vmBg'); if (s) s.innerHTML = bgOptions(VM.bg) + BG_ADD_OPT; }); return; }
@@ -4848,6 +4868,7 @@ function vmLookTab(el) {
   let typing = null;
   $('vmText').oninput = e => { if (!typing) { vmMark(); } clearTimeout(typing); typing = setTimeout(() => typing = null, 1200); VM.text = e.target.value.trim().replace(/\s+/g, ' '); vmFit(); };
   $('vmTextAt').onchange = e => vmDo(() => { VM.textAt = e.target.value; });
+  $('vmGlitch').onchange = e => vmDo(() => { VM.glitch = e.target.value; });
 }
 // captions, a tab of their own (one of the two things Nibble Clips is for)
 function vmCapTab(el) {
@@ -5304,7 +5325,7 @@ async function vmRender() {
     const ac = audioCtx(); mixBus();
     const src = ac.createMediaElementSource(v), an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.3;
     const dest = ac.createMediaStreamDestination();
-    src.connect(an); src.connect(dest); src.connect(AU.out);
+    src.connect(an); src.connect(dest); src.connect(AU.out); VM.glDest = [dest, AU.out]; VM.glRun = (VM.glRun || 0) + 1;
     if (VM.music) { try { const t = TRACKS.find(x => x[0] === VM.music), b = await sound(VM.music); const m = ac.createBufferSource(); m.buffer = b; m.loop = true; m.loopStart = t[2]; m.loopEnd = Math.min(t[3], b.duration);
       const g = ac.createGain(); g.gain.value = 0.22; m.connect(g); g.connect(dest); g.connect(AU.out); VM.mus = m; } catch (e) {} }
     Object.assign(V, { noWhistle:true, an, buf:new Float32Array(2048), spec:new Float32Array(1024), hz:ac.sampleRate / 2048, floor:[], peak:0, loud:0.05, trusted:false, on:true, lastVoice:0 });
@@ -5480,7 +5501,7 @@ function vmFrame(now) {
   if (mir) { ctx.translate(stage.width, 0); ctx.scale(-1, 1); }
   drawNibble(now); ctx.restore(); S.solo = false;
   if (window.__mlog) window.__mlog.push([+t.toFixed(3), p, S.mouth.cur, +(f.open || 0).toFixed(2), +(f.jaw || 0).toFixed(2), !!f.live, !!V.voiced, !!V.loudish, window.__want, +(V.level || 0).toFixed(2), !!V.dip]);   // (tests)
-  vmText(); vmCaption(t);
+  vmText(); vmCaption(t); vmGlitchAt(t);
   const pr = $('vmProg'); if (pr) pr.style.width = (100 * t / VM.dur).toFixed(1) + '%';
   // the end: phones don't always send the video's "ended" event, so the last frame (or a stall right at the end) finishes it too
   if (v.ended || t >= VM.dur - 0.06) { vmStop(false); return; }
@@ -5775,6 +5796,7 @@ async function addPublish() {
 
 function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return S['_' + k]; } }
 function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) { S['_' + k] = 1; } }
+window.__nf.glitchAt = (timeline, mode, t) => { const keep = [VM.timeline, VM.tlShow, VM.glitch]; VM.timeline = timeline; VM.tlShow = []; VM.glitch = mode; drawBackground(); drawNibble(performance.now()); vmGlitchAt(t); const c = vmCutTimes(); [VM.timeline, VM.tlShow, VM.glitch] = keep; return c; };   // (tests: the cut effect drawn at one moment)
 if (APP === 'clips') clipsHome();   // (Nibble Clips opens on its first screen)
 window.__nf.ready = true;   // (tests: the whole script has run)
 </script>
