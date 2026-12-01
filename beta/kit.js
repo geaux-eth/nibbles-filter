@@ -950,13 +950,31 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
         const key = ((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3); hist.set(key, (hist.get(key) || 0) + 1); }
       let bestK = -1, bestN = 0; for (const [key, cnt] of hist) if (cnt > bestN) { bestN = cnt; bestK = key; }
       const lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
-      if (dbg) dbg.lidF = lidF;
+      if (dbg) { dbg.lidF = lidF; dbg.lidC = lidC; }
+      const darkF = !!lidF && lidF[0] + lidF[1] + lidF[2] < (self.__darkF || 300);
+      {
       for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; const fcOK = j => j >= 0 && j < N * N && T[j * 4 + 3] > 200 && Math.abs(T[j * 4] - lidF[0]) + Math.abs(T[j * 4 + 1] - lidF[1]) + Math.abs(T[j * 4 + 2] - lidF[2]) < 60;
         if (lidF && fcOK(p) && fcOK(p - 4) && fcOK(p + 4) && fcOK(p - 4 * N) && fcOK(p + 4 * N)) { near[p] = p; qq.push(p); } }   // (its face colour only, never the muzzle or a line, nor a line's soft edge: those streaked down the lids)
       for (let h = 0; h < qq.length; h++) { const p = qq[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && lg[j] && near[j] < 0) { near[j] = near[p]; qq.push(j); } }
+      // (something worn crossing the eyes' area (a halo's rim): a colour found just round the layer that is neither the face nor
+      //  a line. The layer leaves it alone there, so the sheet's own head edge never stands up over it, 30 Nov)
+      let worn = null; if (!self.__noWorn && lidF) { const hw = new Map();
+        //  (only a strong colour that isn't this Nibble's skin: eye whites, glints, a muzzle and grey lines counted too, and black
+        //  bears kept their white eyes with dark hearts in them when closed, 30 Nov)
+        for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; if (T[i + 3] < 200 || lum(T, i) < 200 || Math.abs(T[i] - lidF[0]) + Math.abs(T[i + 1] - lidF[1]) + Math.abs(T[i + 2] - lidF[2]) < 90) continue;
+          if (Math.max(T[i], T[i + 1], T[i + 2]) - Math.min(T[i], T[i + 1], T[i + 2]) < (self.__wornSat || 90) || isSkinC(T[i], T[i + 1], T[i + 2])) continue;
+          const key = ((T[i] >> 4) << 8) | ((T[i + 1] >> 4) << 4) | (T[i + 2] >> 4); hw.set(key, (hw.get(key) || 0) + 1); }
+        const wk = new Set(); for (const [key, cnt] of hw) if (cnt > 150) wk.add(key);
+        if (wk.size) { worn = new Uint8Array(N * N); let wn = 0; for (let p = 0; p < N * N; p++) { if (!lay[p]) continue; const i = p * 4; if (T[i + 3] < 200) continue; if (wk.has(((T[i] >> 4) << 8) | ((T[i + 1] >> 4) << 4) | (T[i + 2] >> 4))) { worn[p] = 1; wn++; } }
+          worn = grow(worn, 2); if (dbg) { dbg.wornN = wn; dbg.wornK = [...wk].map(k => [(k >> 8) << 4, ((k >> 4) & 15) << 4, (k & 15) << 4]); } } }
       const furAt = p => near[p] >= 0 ? [T[near[p] * 4], T[near[p] * 4 + 1], T[near[p] * 4 + 2]] : lidAt(p);
+      // (the closed lids are solid: the sheets' lids are partly see-through in places, and a Nibble's own dollar signs showed
+      //  through them faintly, 30 Nov. Inside the layer's outline, a little in from its edge, every drawn pixel is opaque)
+      const solid = new Uint8Array(N * N); { const out = new Uint8Array(N * N), q = []; for (let p = 0; p < N * N; p++) { const x = p % N, y = (p / N) | 0; if (!lay[p] && (x === 0 || y === 0 || x === N - 1 || y === N - 1)) { out[p] = 1; q.push(p); } }
+        for (let h = 0; h < q.length; h++) { const p = q[h], x = p % N; for (const j of [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (j >= 0 && j < N * N && !lay[j] && !out[j]) { out[j] = 1; q.push(j); } }
+        const near = grow(out, 3); for (let p = 0; p < N * N; p++) if (!near[p]) solid[p] = 1; }
       const mk = img => { const E = data(img), c = cv(), g = c.getContext('2d'), id = g.createImageData(N, N), o = id.data;
-        for (let p = 0; p < N * N; p++) { const i = p * 4; if (E[i + 3] < 8) continue; let m;
+        for (let p = 0; p < N * N; p++) { const i = p * 4; if (E[i + 3] < 8) continue; if (worn && worn[p]) continue; let m;
           // (only the sheet's face colour, shaded, becomes this Nibble's: ink and the eyes' own colours (a half-open eye) as drawn)
           // (a darker shade of the sheet's face colour is face too, with its shading: a brown rooster's shadow side and the soft
           //  edge between a lid and its line stayed brown on a white rooster and a light rim on a dark bear, 30 Nov; lighter shades
@@ -967,13 +985,16 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
           // (and its own fur wherever the sheet has a colour that is neither face nor ink: what the image tool drew round
           //  the eyes (an ear's pink, a bubble's edge, a light rim) landed as specks on other skins)
           const tF = !self.__noOwnFur && !!lidF && T[i + 3] > 200 && Math.abs(T[i] - lidF[0]) + Math.abs(T[i + 1] - lidF[1]) + Math.abs(T[i + 2] - lidF[2]) < 60;
-          if (shade) m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a highlight on black fur still reads lighter)
+          if (shade && tF && darkF && !self.__noOwnShade && Math.abs(tt - 1) < (self.__ownShadeTol || 0.35)) m = [T[i], T[i + 1], T[i + 2]];   // (on this Nibble's own fur, its own fur: the sheet's soft socket rings and rim light showed as grey rings and a pale strip on black roosters, 30 Nov)
+          //  (dark fur only (darkF): on a white rooster or wolf the eye whites are near its fur, and the closed eyes showed its open
+          //  ones, dollar signs and all, 30 Nov)
+          else if (shade) m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a highlight on black fur still reads lighter)
           else if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = tF && !eD ? furAt(p) : [E[i], E[i + 1], E[i + 2]];
           else { const sc = Math.max(0.55, Math.min(1.0, lum(E, i) / fL)); m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
-          o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = E[i + 3];
+          o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = img === eyeAlt.e4 && solid[p] && !self.__noSolidLid ? 255 : E[i + 3];
           const x = p % N, y = (p / N) | 0; if (x < eb[0]) eb[0] = x; if (y < eb[1]) eb[1] = y; if (x > eb[2]) eb[2] = x; if (y > eb[3]) eb[3] = y; }
         g.putImageData(id, 0, 0); return c; };
-      const c4 = mk(eyeAlt.e4); eyes = [null, null, null, eyeAlt.e3 ? mk(eyeAlt.e3) : c4, c4]; }
+      const c4 = mk(eyeAlt.e4); eyes = [null, null, null, eyeAlt.e3 ? mk(eyeAlt.e3) : c4, c4]; } }
     if (eb[2] < eb[0]) { eb = [0, 0, 0, 0]; eyes = [null, null, null, null, null]; }
     // the half-closed layer shows the reference's own eyes under the lid: when this Nibble's eyes are different
     // (big, hearts, dollar signs...), it goes straight from open to closed instead

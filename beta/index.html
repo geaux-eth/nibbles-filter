@@ -1012,6 +1012,9 @@ const eyeBase = e => String(e || '').replace(/^(Gnome .+?)\s+(Pale|Stone|Dark|Wo
 // redrawn or cleaned): Bear Angry and Cock Suspicious (smeared fur and specks on every other skin), Bear Dollar Signs (a
 // ragged rim on the right eye), Bear Bruised (a light strip by the ear), Bear Sad (faint box lines), Wolf Bruised (a halo
 // round the bruise on white wolves), Wolf Eyelashes (drawn from a white wolf, its lids broke up on dark ones)
+// (worn over the eyes, so the closed-eye art would sit on the brim: a pilot hat's goggles and brim got lids pasted on them,
+//  on roosters and bears alike, 30 Nov. Glasses, goggles and masks are already off in blinks())
+const EYE_SET_COVER = /pilot hat/i;
 const EYE_SETS = { Ghost_Ghost_Angry:{ half:false, skins:['Blue', 'White', 'Yellow', 'Lime Green', 'Mime', 'Fire'] },
   Wolf_Wolf_Heavy:{ half:true, skins:['Black', 'Roughed Up'] }, Wolf_Wolf_Hearts:{ half:true, skins:['Blue', 'Black', 'Roughed Up'] },
   Wolf_Wolf_Dollar_Signs:{ half:true, skins:['Blue', 'Black', 'Albino'] }, Wolf_Wolf_Suspisious:{ half:true, skins:['Black', 'Blue', 'Gold', 'Roughed Up'] },
@@ -1138,7 +1141,7 @@ async function kitPrepare(id) {
       const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && eyeBase(refT.a.Eyes) === eyeBase(a.Eyes)) || !!self.__anyEyesBlink;
       // closed-eye art made for this eye trait (tools/eyes_from_sheet.py): it blinks with that
       let eyeAlt = null; const eyeKey = kind + '_' + eyeBase(a.Eyes).replace(/ /g, '_');
-      if (!sameEyes && EYE_SETS[eyeKey] && (!EYE_SETS[eyeKey].skins || EYE_SETS[eyeKey].skins.includes(a.Skin))) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
+      if (!sameEyes && blinks(a) && EYE_SETS[eyeKey] && (!EYE_SETS[eyeKey].skins || EYE_SETS[eyeKey].skins.includes(a.Skin)) && !EYE_SET_COVER.test(String(a.Accessory || ''))) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
         try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face }; } catch (e) { eyeAlt = null; } }
       const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)

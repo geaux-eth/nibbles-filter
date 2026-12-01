@@ -141,7 +141,7 @@ for (const id of ids) {
       for (let k = 1; k < 10; k++) { const A = F[k]; let o = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = y * N + x; if (!bgM[p] || near[p]) continue; const i = p * 4; if (Math.abs(A[i] - baseP[i]) + Math.abs(A[i + 1] - baseP[i + 1]) + Math.abs(A[i + 2] - baseP[i + 2]) > 60) o++; } m.outside = Math.max(m.outside, o); } }
     // the blink (GEAUX's phone run, 30 Nov: an angry ghost's own eyes poking out of the kit's closed ones, a gold wolf's cap
     // brim wiped)
-    m.blinkOff = 0; m.blinks = false;
+    m.blinkOff = 0; m.blinks = false; m.eyeSet = NB.eyeSet || null;
     { let E4 = null; try { E4 = await load(nf.artOf(id, 'e4')); } catch (e) {}
       if (E4 && E4.naturalWidth > 2) { m.blinks = true; const eb = L.eb, c = cv(), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.drawImage(base, 0, 0, N, N); if (eb && eb[2] > eb[0]) g.drawImage(E4, eb[0], eb[1]); else g.drawImage(E4, 0, 0, N, N); const C = px(c);
         let bx = [N, N, 0, 0]; for (let p = 0; p < N * N; p++) { const i = p * 4; if (Math.abs(C[i] - baseP[i]) + Math.abs(C[i + 1] - baseP[i + 1]) + Math.abs(C[i + 2] - baseP[i + 2]) > 40) { const x = p % N, y = (p / N) | 0; if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y; } }
@@ -262,7 +262,9 @@ for (const id of ids) {
     //  gecko grin's tinted ends; the kit's teeth are checked by tools/test/teeth_check.py, which caught the fangs)
     if (m.scraps > 250) f.push('scraps ' + m.scraps); if (m.seam > 60) f.push('seam ' + m.seam);
     if (m.restFlash > 2500) f.push('restFlash ' + m.restFlash); if (m.foreign > 400) f.push('foreign ' + m.foreign);
-    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.liveOwn) f.push('liveOwn'); if (m.outside > 600) f.push('outside ' + m.outside); if (m.blinkOff > (m.blinkSpot != null ? 200 : 400)) f.push('blinkOff ' + m.blinkOff); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
+    if (m.boxEdge >= 18) f.push('boxEdge ' + m.boxEdge); if (m.noTwin) f.push('noTwin'); if (m.liveOwn) f.push('liveOwn'); if (m.outside > 600) f.push('outside ' + m.outside); if (m.blinkOff > (m.blinkSpot != null ? 200 : 400)) f.push('blinkOff ' + m.blinkOff);
+    // (closed-eye art is made for this Nibble's eyes, so it must blink: every bear lost its blink on 30 Nov and nothing failed)
+    if (m.eyeSet && !m.blinks) f.push('noBlink'); if (m.teethSkin > 400 && !/match|straw|mustache/i.test(String(mouth))) f.push('teethSkin ' + m.teethSkin);   // (not a match, straw or mustache: its own, drawn in front of the teeth)
     const ah = m.open.find(o => o[0] === 3); if (m.restOpen > 0.35 * ah[1]) f.push('restOpen ' + m.restOpen + '/' + ah[1]); if (r.kit ? ah[1] < 0.5 * ah[2] : m.ahChange < 2000) f.push('noOpen ' + ah[1] + (r.kit ? '/' + ah[2] : ''));
     Object.assign(rec, { kit:r.kit, rest:r.rest, m, per:r.per, fail:f }); }
   fs.appendFileSync(rf, JSON.stringify(rec) + '\n');
