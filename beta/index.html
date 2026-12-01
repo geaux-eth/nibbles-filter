@@ -139,7 +139,7 @@ header .credit b{font-weight:400}
   .pop{padding:8px 8px 12px} .prow{gap:5px} .sw{width:24px;height:24px} .chipb.seg{padding:6px 8px 4px} .circ{width:44px;height:44px} .ctl.rec-c .circ{width:54px;height:54px} .lbl{font-size:8.5px} .bar{padding:8px 4px 0}
 }
 
-/* tools row: music, sound board, Nibble a Video */
+/* tools row: music, sound board, Nibble Clips */
 .tools{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;width:100%;margin:0 auto}
 .tool{min-width:0;height:36px;padding:3px 6px 0;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);
   font:400 13px/1 var(--display);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -192,7 +192,17 @@ header .credit b{font-weight:400}
 .pk-card-n p{margin:0;font:500 14px/1.4 var(--body);color:#444;max-width:34ch}
 .pk-c{position:absolute;right:6px;bottom:6px;min-width:24px;height:24px;padding:3px 6px 0;border:2px solid var(--ink);border-radius:999px;background:var(--gold);font:400 13px/1 var(--display);text-align:center}
 
-/* Nibble a Video window */
+/* Nibble Clips (the same page with data-app="clips"): the video window is the whole page */
+html[data-app=clips] .vm{background:var(--page);align-items:flex-start;padding-top:max(16px,env(safe-area-inset-top))}
+html[data-app=clips] .vm:has(.vm-card.home){align-items:center}
+html[data-app=clips] .vm-card{max-width:520px}
+html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
+.vm-card.home #vmClose{display:none}
+.vm-card.home h3{font-size:34px;margin:4px 0 6px}
+.clips-lead{font:700 17px/1.3 var(--body)}
+.clips-steps{margin:8px 0 14px;padding-left:22px;font:500 15px/1.45 var(--body)}
+.clips-steps b{font-weight:800}
+/* Nibble Clips window */
 .vm{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(22,22,22,.45)}
 .vm[hidden]{display:none}
 .vm.rendering{align-items:flex-start;background:none;pointer-events:none}
@@ -413,12 +423,12 @@ header .credit b{font-weight:400}
       </button><span class="lbl" id="recLbl">Record</span></div>
     <label class="ctl"><span class="circ"><span class="shape-i" id="shapeIcon" style="width:22px;height:22px"></span></span><span class="lbl">Ratio</span>
       <select id="shapeSel" aria-label="Shape"></select></label>
-    <div class="ctl"><button class="circ" id="vidBtn" type="button" aria-label="Nibble a Video">
+    <div class="ctl"><button class="circ" id="vidBtn" type="button" aria-label="Nibble Clips">
         <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round">
           <rect x="22" y="42" width="56" height="36" rx="5" fill="#ffd23f"/>
           <path d="M22 42 L74 28 L78 40 Z" fill="#fff"/><path d="M36 38 L42 31 M52 34 L58 27" stroke-width="5"/>
           <path d="M44 52 L58 60 L44 68 Z" fill="#df3a4e" stroke-width="4"/>
-        </svg></button><span class="lbl">Video</span></div>
+        </svg></button><span class="lbl">Clips</span></div>
   </div></nav>
 </div>
 <select id="nibbleSel" aria-label="Nibble" hidden>
@@ -483,7 +493,7 @@ header .credit b{font-weight:400}
 </div></div>
 <div class="vm" id="vm" hidden><div class="vm-card" role="dialog" aria-modal="true" aria-labelledby="vmTitle">
   <button class="vm-x" id="vmClose" type="button" aria-label="Close">✕</button><button class="vm-i" id="vmInfo" type="button" aria-label="How it works" hidden>i</button>
-  <h3 id="vmTitle">Nibble a Video</h3><div id="vmBody"></div>
+  <h3 id="vmTitle">Nibble Clips</h3><div id="vmBody"></div>
 </div></div>
 <video id="cam" playsinline muted style="display:none"></video>
 
@@ -493,6 +503,9 @@ header .credit b{font-weight:400}
 // ---------------------------------------------------------------------------
 const MP_VERSION = '0.10.14';
 const CODE = document.documentElement.dataset.code || '';
+// (one page, two tools: the same code makes Nibble FILTER (the camera) and Nibble Clips (your own video), clips/index.html
+//  has data-app="clips". Made by tools/beta.sh, so a fix to the face engine lands in both)
+const APP = document.documentElement.dataset.app === 'clips' ? 'clips' : 'filter';
 // (the page's own scripts, as full addresses: iPhone browsers resolve import() against the page's own folder, not <base>,
 // so 'beta/kit.js' became beta/beta/kit.js on the debug site and every kit Nibble failed to load)
 const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
@@ -2885,24 +2898,31 @@ async function recordAudioTracks() {
 // ---------------------------------------------------------------------------
 var VM = { cap:{ on:false, style:'pop', words:null, busy:false, err:null }, lm:null, url:null, dur:0, people:[], timeline:[], cast:{}, mirror:{}, main:0, bg:'Random', music:'', shape:null, flip:null, same:{}, text:'', textAt:'top', rendering:false, cancel:false }; window.__vm = VM;
 const vmBody = () => $('vmBody');
-function vmShow(title, html, info) { vmQuiet(); $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio');
+function vmShow(title, html, info) { vmQuiet(); $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio', 'home');
   // the how-to for this step lives behind the "i" button, not on the page
   const ib = $('vmInfo'); ib.hidden = !info; ib.onclick = () => { const old = $('vmTip'); if (old) { old.remove(); return; }
     const t = document.createElement('div'); t.className = 'vm-tip'; t.id = 'vmTip'; t.innerHTML = (typeof info === 'function' ? info() : info) + '<button class="vm-x" type="button" aria-label="Close">✕</button>';
     t.querySelector('.vm-x').onclick = () => t.remove(); ib.after(t); if ($('vmRepGo')) vmReportWire(); }; const old = $('vmTip'); if (old) old.remove(); }
 // closing the window silences it: the finished video loops with its sound, and hidden it would go on playing
 function vmQuiet() { document.querySelectorAll('#vm video, #vm audio').forEach(m => { try { m.pause(); } catch (e) {} }); }
-function vmHide() { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove(); }
-$('vidBtn').onclick = () => {
-  if (S.recorder) { setStatus('x', 'Stop recording first.'); return; }
-  vmShow('Nibble a Video', `
-    <p>Add a video of up to 90 seconds. The filter finds everyone in it, you pick who becomes which Nibble,
-    and it makes a Nibbled copy with the original sound. Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.</p>
+function vmHide() { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove();
+  if (APP === 'clips') setTimeout(() => { if ($('vm').hidden) clipsHome(); }, 0); }   // (Nibble Clips is this window: closed, it's back on its first screen)
+// Nibble Clips' first screen: add a video. (The filter's own button opens Nibble Clips instead)
+function clipsHome() {
+  vmShow('Nibble Clips', `
+    <p class="clips-lead">Turn everyone in your video into a Nibble, with captions.</p>
+    <ol class="clips-steps"><li><b>Add a video</b> of up to 90 seconds.</li><li><b>Pick a Nibble</b> for each person in it.</li><li><b>Add captions</b>, words and music, then save.</li></ol>
     <label class="vm-go" style="display:block;text-align:center">Choose a video<input id="vmFile" type="file" accept="video/*" hidden></label>
-    <p class="note">Works best when faces look toward the camera.</p>`);
+    <p class="note">Works best when faces look toward the camera. Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.</p>`);
+  document.querySelector('.vm-card').classList.add('home');
   $('vmFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) vmAnalyse(f, vmGrabAudio(f)); };   // (the sound starts here, during the tap)
+}
+$('vidBtn').onclick = () => {
+  if (APP === 'clips') return clipsHome();
+  if (S.recorder) { setStatus('x', 'Stop recording first.'); return; }
+  location.href = new URL(CODE + 'clips/', document.baseURI).href;
 };
-$('vmClose').onclick = () => { try { VM.pv && VM.pv.pause(); } catch (e) {} try { ED.v && ED.v.pause(); } catch (e) {} edPreviewOff(); if (VM.rendering) vmStop(true); VM.cancel = true; vmHide(); };
+$('vmClose').onclick = () => { try { VM.pv && VM.pv.pause(); } catch (e) {} try { ED.v && ED.v.pause(); } catch (e) {} edPreviewOff(); if (VM.rendering) vmStop(true); VM.cancel = true; vmHide(); if (APP === 'clips') clipsHome(); };
 
 // the sound, as a loudness curve (50 per second), straight from the file
 // The clip's sound, recorded by playing it (silently) through the sound engine. iPhones can't unpack the sound straight
@@ -3361,7 +3381,7 @@ async function vmAnalyse(file, grab, want) {
     vmStudio(); if (VM.times) VM.times.all = Math.round((performance.now() - T00) / 100) / 10; trkSend('read');
   } catch (e) {
     console.warn('analyse', e); trk('failed', String(e && e.message || e).slice(0, 200)); setTimeout(() => trkSend('failed'), 0);
-    vmShow('Nibble a Video', `<p>${e === 'long' ? 'That video is longer than 3 minutes. Trim it and try again.' : 'That video wouldn’t open here. Try another file (MP4 or MOV).'}</p>`);
+    vmShow('Nibble Clips', `<p>${e === 'long' ? 'That video is longer than 3 minutes. Trim it and try again.' : 'That video wouldn’t open here. Try another file (MP4 or MOV).'}</p>`);
   } finally { if (v) v.remove(); if (VM.times) VM.times.all = Math.round((performance.now() - T00) / 100) / 10; VM.busy = false; if (!VM.rendering) vmKeepAwake(false); }
 }
 // (tests) the first look as plain data and back: faces once each (their numbers as plain lists), samples and tracks by id
@@ -4446,7 +4466,7 @@ function vmStudio() {
       <div class="ed-bar"><button class="ed-pp" id="edPP" type="button" aria-label="Play">▶</button><input class="ed-scrub" id="edScrub" type="range" min="0" max="${VM.dur.toFixed(2)}" step="0.05" value="0" aria-label="Where in the video"><span class="ed-time" id="edTime">${fmtT(0)} / ${fmtT(VM.dur)}</span>
         <button class="chipb seg" id="edOrig" type="button" aria-label="Show the original video">🎞</button></div>
       ${VM.trimmed ? `<div class="ed-trim">✂︎ Trimmed to ${fmtT(VM.off)}–${fmtT(VM.off + VM.dur)} of ${fmtT(VM.full)} <button class="chipb seg" id="edPart" type="button">${VM.full > VM_MAX ? 'Another part' : 'Whole clip'}</button></div>` : ''}
-      <div class="vm-tabs" role="tablist"><button type="button" data-tab="people">People</button><button type="button" data-tab="look">Look</button><button type="button" data-tab="timing">Timing</button></div>
+      <div class="vm-tabs" role="tablist"><button type="button" data-tab="people">People</button><button type="button" data-tab="cap">Captions</button><button type="button" data-tab="look">Look</button><button type="button" data-tab="timing">Timing</button></div>
     </div>
     <div id="vmTab"></div>
     <div class="vm-row st-hist"><button class="chipb seg" id="vmUndo" type="button">↶ Undo</button><button class="chipb seg" id="vmReset" type="button">Start over</button><span style="flex:1"></span><button class="chipb seg" id="vmNewVid" type="button">Another video</button></div>
@@ -4475,8 +4495,9 @@ function vmStudio() {
 function vmHelp() {
   const top = `<p>The picture on top is your video as it'll come out: ▶ plays it, the bar moves through it, 🎞 shows the original. <b>Undo</b> takes back the last change, <b>Start over</b> goes back to how it was first found.</p>`;
   if (VM.tab === 'look') return top + `<p><b>Background, music, shape</b> are for the whole video (one part can have its own background on the Timing tab, 🖼). Music plays quietly under the video's own sound.</p>
-    <p><b>Words</b> stay on screen the whole video, at the top or bottom.</p>
-    <p><b>Captions</b> write what people say as they say it. They're read on your device; the first time it downloads its word reader (about 40 MB). English only. Fix any word in the list.</p>`;
+    <p><b>Words</b> stay on screen the whole video, at the top or bottom.</p>`;
+  if (VM.tab === 'cap') return top + `<p><b>Captions</b> write what people say as they say it. They're read on your device; the first time it downloads its word reader (about 40 MB). English only.</p>
+    <p>Tap a line to fix its words or when it shows. <b>＋ Caption at the red line</b> adds one where the video is. <b>Show</b> picks pop words (a few at a time) or full lines.</p>`;
   if (VM.tab === 'timing') return top + `<p>Each row is someone, each coloured block is when they talk. <b>Tap</b> a block to pick it, <b>drag</b> it to move it (up or down gives it to someone else), drag its <b>yellow ends</b> to trim it. Tap a row's Nibble to highlight the row; tap it again to change the Nibble.</p>
     <p><b>✂︎ Split</b> cuts the picked block at the red line. <b>＋ Line</b> adds a block to the highlighted row at the red line. <b>🗑</b> deletes the picked block, <b>🖼</b> gives it its own background. <b>− +</b> zoom.</p>
     <p>The badge on a block says who's on screen then: <b>1</b> just them, <b>2</b> two side by side, <b>👥</b> everyone. Pick a block to change it. ${VM.back ? 'The purple <b>Backing</b> row is when the row behind sings. ' : ''}<b>＋</b> under the rows adds someone.</p>`;
@@ -4524,7 +4545,7 @@ function vmTabShow() {
   const el = $('vmTab'); if (!el) return;
   document.querySelectorAll('.vm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === VM.tab); b.setAttribute('aria-selected', b.dataset.tab === VM.tab); });
   const card = document.querySelector('.vm-card'); if (card) card.classList.toggle('timing', VM.tab === 'timing');
-  if (VM.tab === 'look') vmLookTab(el); else if (VM.tab === 'timing') vmTimingTab(el); else vmPeopleTab(el);
+  if (VM.tab === 'look') vmLookTab(el); else if (VM.tab === 'cap') vmCapTab(el); else if (VM.tab === 'timing') vmTimingTab(el); else vmPeopleTab(el);
 }
 function vmPeopleTab(el) {
   const P = VM.people, crowd = vmCrowdKeys(), nOn = P.filter(p => !p.off).length;
@@ -4618,10 +4639,7 @@ function vmLookTab(el) {
       <label>Shape<select id="vmShape">${opt(Object.keys(ASPECTS).map(k => [k, VID_SHAPE_TXT[k]]), VM.shape)}</select></label>
       <label class="vm-txt">Words on the video<input id="vmText" type="text" maxlength="60" placeholder="e.g. Happy Birthday Mom!" value="${esc(VM.text || '')}"></label>
       <label>Where<select id="vmTextAt">${opt([['top', 'Top'], ['bottom', 'Bottom']], VM.textAt)}</select></label>
-    </div>
-    <div class="vm-h">Captions</div>
-    <div id="vmCap"></div>`;
-  vmCapPanel();
+    </div>`;
   $('vmBg').onchange = e => { const v = e.target.value;
     if (v === '+add') { e.target.value = VM.bg; addBackground(name => { vmDo(() => { VM.bg = name; }); const s = $('vmBg'); if (s) s.innerHTML = bgOptions(VM.bg) + BG_ADD_OPT; }); return; }
     vmDo(() => { VM.bg = v; }); };
@@ -4630,6 +4648,11 @@ function vmLookTab(el) {
   let typing = null;
   $('vmText').oninput = e => { if (!typing) { vmMark(); } clearTimeout(typing); typing = setTimeout(() => typing = null, 1200); VM.text = e.target.value.trim().replace(/\s+/g, ' '); vmFit(); };
   $('vmTextAt').onchange = e => vmDo(() => { VM.textAt = e.target.value; });
+}
+// captions, a tab of their own (one of the two things Nibble Clips is for)
+function vmCapTab(el) {
+  el.innerHTML = `<p class="note" style="margin:8px 2px 4px">${VM.cap.words ? 'Tap a line to fix its words or timing.' : 'Writes what people say, on the video, as they say it.'}</p><div id="vmCap"></div>`;
+  vmCapPanel();
 }
 function vmCapPanel() {
   const el = $('vmCap'); if (!el) return; const C = VM.cap;
@@ -5096,7 +5119,7 @@ async function vmRender() {
       const type = ((rec.mimeType || mimeType || 'video/webm').split(';')[0].trim()) || 'video/webm';
       const blob = new Blob(chunks, { type }); vmRestore();
       if (VM.cancel) return;
-      if (!blob.size) { vmShow('Nibble a Video', '<p>The video didn\'t come out. Close other apps and tabs to free up memory, then try again.</p><button class="chipb seg" id="vmAgain2" type="button">‹ Back to editing</button>'); $('vmAgain2').onclick = () => vmStudio(); return; }
+      if (!blob.size) { vmShow('Nibble Clips', '<p>The video didn\'t come out. Close other apps and tabs to free up memory, then try again.</p><button class="chipb seg" id="vmAgain2" type="button">‹ Back to editing</button>'); $('vmAgain2').onclick = () => vmStudio(); return; }
       vmDone(blob, type, `nibbled-video-${Date.now()}.${type === 'video/mp4' ? 'mp4' : 'webm'}`);
     };
     rec.onstop = () => VM.finish();
@@ -5112,7 +5135,7 @@ async function vmRender() {
     const pp = v.play(); await playing;
     rec.start(1000); if (VM.mus) VM.mus.start();
     await pp;
-  } catch (e) { vmRestore(); vmShow('Nibble a Video', '<p>Something went wrong making the video. Try again.</p>'); }
+  } catch (e) { vmRestore(); vmShow('Nibble Clips', '<p>Something went wrong making the video. Try again.</p>'); }
 }
 function vmStop(cancel) {
   if (!VM.rendering || (VM.stopping && !cancel)) return; VM.stopping = true; VM.cancel = cancel;
@@ -5552,6 +5575,7 @@ async function addPublish() {
 
 function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return S['_' + k]; } }
 function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) { S['_' + k] = 1; } }
+if (APP === 'clips') clipsHome();   // (Nibble Clips opens on its first screen)
 window.__nf.ready = true;   // (tests: the whole script has run)
 </script>
 </body>
