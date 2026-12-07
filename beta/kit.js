@@ -949,6 +949,17 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
       for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p] || ((p / N) | 0) > yMid) continue; const i = p * 4; if (T[i + 3] < 200) continue;   // (dark fur too: a black bear's is as dark as the lines, which are thin and lose the count)
         const key = ((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3); hist.set(key, (hist.get(key) || 0) + 1); }
       let bestK = -1, bestN = 0; for (const [key, cnt] of hist) if (cnt > bestN) { bestN = cnt; bestK = key; }
+      // (unless something worn sits on the forehead: a cap's brim was the commonest colour above the eyes, and a bear in a black
+      //  cap closed its eyes in black lids, 7 Dec. Then the commonest other colour beside the eyes, at eye height, when there's
+      //  plenty of it; a black bear in a black cap keeps its black)
+      if (bestK >= 0 && eyeAlt.hat && !self.__lidAbove) { const side = new Map(); for (let p = 0; p < N * N; p++) { const y = (p / N) | 0; if (!lg[p] || lay[p] || y < ly0 || y > yMid) continue; const i = p * 4; if (T[i + 3] < 200) continue;
+          const key = ((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3); side.set(key, (side.get(key) || 0) + 1); }
+        let sK = -1, sN = 0, sTot = 0; for (const [key, cnt] of side) { sTot += cnt; if (cnt > sN) { sN = cnt; sK = key; } }
+        const near = k => { const a = [(k >> 10) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3]; let n = 0; for (const [key, cnt] of side) { const b = [(key >> 10) << 3, ((key >> 5) & 31) << 3, (key & 31) << 3]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 24) n += cnt; } return n; };
+        const nA = near(bestK), kd = (k1, k2) => Math.abs((k1 >> 10) - (k2 >> 10)) + Math.abs(((k1 >> 5) & 31) - ((k2 >> 5) & 31)) + Math.abs((k1 & 31) - (k2 & 31));
+        let oK = -1, oN = 0; for (const [key, cnt] of side) if (kd(key, bestK) > 3 && cnt > oN) { oN = cnt; oK = key; }
+        if (dbg) dbg.lidSide = { above:bestK, aboveNear:nA, other:oK, otherNear:oK >= 0 ? near(oK) : 0, tot:sTot };
+        if (oK >= 0 && oN > 200 && near(oK) >= nA * (self.__lidSideX || 0.5)) { bestK = oK; bestN = oN; } }
       const lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
       if (dbg) { dbg.lidF = lidF; dbg.lidC = lidC; }
       const darkF = !!lidF && lidF[0] + lidF[1] + lidF[2] < (self.__darkF || 300);
@@ -988,13 +999,18 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
           // (and its own fur wherever the sheet has a colour that is neither face nor ink: what the image tool drew round
           //  the eyes (an ear's pink, a bubble's edge, a light rim) landed as specks on other skins)
           const tF = !self.__noOwnFur && !!lidF && T[i + 3] > 200 && Math.abs(T[i] - lidF[0]) + Math.abs(T[i + 1] - lidF[1]) + Math.abs(T[i + 2] - lidF[2]) < 60;
-          if (shade && tF && darkF && !self.__noOwnShade && Math.abs(tt - 1) < (self.__ownShadeTol || 0.35)) m = [T[i], T[i + 1], T[i + 2]];   // (on this Nibble's own fur, its own fur: the sheet's soft socket rings and rim light showed as grey rings and a pale strip on black roosters, 30 Nov)
+          if (shade && tF && darkF && !eyeAlt.flat && !self.__noOwnShade && Math.abs(tt - 1) < (self.__ownShadeTol || 0.35)) m = [T[i], T[i + 1], T[i + 2]];   // (on this Nibble's own fur, its own fur: the sheet's soft socket rings and rim light showed as grey rings and a pale strip on black roosters, 30 Nov)
           //  (dark fur only (darkF): on a white rooster or wolf the eye whites are near its fur, and the closed eyes showed its open
           //  ones, dollar signs and all, 30 Nov)
           else if (shade) m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a highlight on black fur still reads lighter)
           else if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = tF && !eD ? furAt(p) : [E[i], E[i + 1], E[i + 2]];
           else { const sc = Math.max(0.55, Math.min(1.0, lum(E, i) / fL)); m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
-          o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = img === eyeAlt.e4 && solid[p] && !self.__noSolidLid ? 255 : E[i + 3];
+          let al = img === eyeAlt.e4 && solid[p] && !self.__noSolidLid ? 255 : E[i + 3];
+          // (a flat lid's soft rim: over this Nibble's own fur it is that fur, so the rim blends away; over anything else (the open
+          //  eye's outline under the rim) it is solid fur. A faint ring traced every closed eye where the rim half-showed the
+          //  outline under it, 7 Dec)
+          if (eyeAlt.flat && img === eyeAlt.e4 && al < 250 && shade && tt > 0.9 && !self.__noFlatRim) { if (tF) m = [T[i], T[i + 1], T[i + 2]]; else if (E[i + 3] > 24) al = 255; }
+          o[i] = m[0]; o[i + 1] = m[1]; o[i + 2] = m[2]; o[i + 3] = al;
           const x = p % N, y = (p / N) | 0; if (x < eb[0]) eb[0] = x; if (y < eb[1]) eb[1] = y; if (x > eb[2]) eb[2] = x; if (y > eb[3]) eb[3] = y; }
         g.putImageData(id, 0, 0); return c; };
       const c4 = mk(eyeAlt.e4); eyes = [null, null, null, eyeAlt.e3 ? mk(eyeAlt.e3) : c4, c4]; } }
