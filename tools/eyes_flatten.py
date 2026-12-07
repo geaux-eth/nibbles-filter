@@ -28,6 +28,10 @@ for w in which:
         core = shade & (s < .15); s[shade & (s < 1) & ~ndimage.binary_dilation(core, iterations=3)] = 1
         out = np.round(s[..., None] * F).clip(0, 255).astype(np.uint8)
         im[shade, :3] = out[shade]; m = shade
+        # (a closed lid holds no pale, dull colour of its own: those pixels are the sheet's muzzle edge or nose shine, redrawn a
+        #  little off, and they lay over the Nibble's own muzzle as white specks and a white arc on the nose, Bear Angry 7 Dec.
+        #  They go, so the Nibble's own muzzle and nose show)
+        sat = c.max(-1) - c.min(-1); pale = a & ~shade & (c.sum(-1) > 450) & (sat < 130); im[pale, 3] = 0; print(w, 'pale removed', int(pale.sum()))
         # (slits the cutter left open where the sheet matched the picture, next to a lash or along a lid's edge: where the source
         #  Nibble has its eye there (its white or colours, not a line and not fur), the open eye showed through as grey ghost
         #  lines on every other Nibble, Bear Angry 7 Dec. Those become fur; slits over the Nibble's own lines stay open)

@@ -960,7 +960,11 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
         let oK = -1, oN = 0; for (const [key, cnt] of side) if (kd(key, bestK) > 3 && cnt > oN) { oN = cnt; oK = key; }
         if (dbg) dbg.lidSide = { above:bestK, aboveNear:nA, other:oK, otherNear:oK >= 0 ? near(oK) : 0, tot:sTot };
         if (oK >= 0 && oN > 200 && near(oK) >= nA * (self.__lidSideX || 0.5)) { bestK = oK; bestN = oN; } }
-      const lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
+      let lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
+      // (a flat lid is drawn in this colour itself, so it must be the fur's exact colour, not its bin's middle: a box a few shades off
+      //  showed round the closed eyes, 7 Dec)
+      if (eyeAlt.flat && bestK >= 0 && bestN > 200) { let r = 0, g2 = 0, b2 = 0, n = 0; for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; if (T[i + 3] < 200) continue; if ((((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3)) !== bestK) continue; r += T[i]; g2 += T[i + 1]; b2 += T[i + 2]; n++; }
+        if (n) lidF = [Math.round(r / n), Math.round(g2 / n), Math.round(b2 / n)]; }
       if (dbg) { dbg.lidF = lidF; dbg.lidC = lidC; }
       const darkF = !!lidF && lidF[0] + lidF[1] + lidF[2] < (self.__darkF || 300);
       {
@@ -1002,6 +1006,7 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
           if (shade && tF && darkF && !eyeAlt.flat && !self.__noOwnShade && Math.abs(tt - 1) < (self.__ownShadeTol || 0.35)) m = [T[i], T[i + 1], T[i + 2]];   // (on this Nibble's own fur, its own fur: the sheet's soft socket rings and rim light showed as grey rings and a pale strip on black roosters, 30 Nov)
           //  (dark fur only (darkF): on a white rooster or wolf the eye whites are near its fur, and the closed eyes showed its open
           //  ones, dollar signs and all, 30 Nov)
+          else if (shade && eyeAlt.flat && lidF && !self.__flatFurAt) m = lidF.map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a flat lid is one colour, this Nibble's own lid colour: the nearest fur's colour carried the dark shading by a bear's nose up into the lid as a blob, 7 Dec)
           else if (shade) m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * Math.max(0.3, tt) + (tt > 1 ? (tt - 1) * 60 : 0)))));   // (a highlight on black fur still reads lighter)
           else if (Math.abs(E[i] - eyeAlt.face[0]) + Math.abs(E[i + 1] - eyeAlt.face[1]) + Math.abs(E[i + 2] - eyeAlt.face[2]) > 70 && !(lum(E, i) > fL && Math.max(E[i], E[i + 1], E[i + 2]) - Math.min(E[i], E[i + 1], E[i + 2]) < 25 && Math.max(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) - Math.min(eyeAlt.face[0], eyeAlt.face[1], eyeAlt.face[2]) < 25 && lum(E, i) < 300)) m = tF && !eD ? furAt(p) : [E[i], E[i + 1], E[i + 2]];
           else { const sc = Math.max(0.55, Math.min(1.0, lum(E, i) / fL)); m = furAt(p).map(v => Math.max(0, Math.min(255, Math.round(v * sc)))); }
