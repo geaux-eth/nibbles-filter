@@ -615,7 +615,7 @@ const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
 // (and when one won't load, the tracking device notes the address and what the server said, so a phone's failure can be told
 // apart: not found, a network drop, or the script itself)
 const codeImport = f => import(codeURL(f)).catch(async e => { try { const r = await fetch(codeURL(f), { cache:'no-store' }); trk('importFailed', [codeURL(f), r.status, (r.headers.get('content-type') || '').slice(0, 40), String(e && e.message || e).slice(0, 120)]); } catch (e2) { trk('importFailed', [codeURL(f), 'no answer', String(e2).slice(0, 80)]); } throw e; });   // (the beta copy keeps its own code in beta/; art and data are shared)
-const ART_V = '20261201-0300';   // bump when art changes, so phones never show old cached frames
+const ART_V = '20261207-1800';   // bump when art changes, so phones never show old cached frames
 const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 // Each Nibble: eye layers e0–e4 and ten whole-face mouth frames m0–m9, all lined up at 1000×1000.
@@ -1131,13 +1131,26 @@ const eyeBase = e => String(e || '').replace(/^(Gnome .+?)\s+(Pale|Stone|Dark|Wo
 // (worn over the eyes, so the closed-eye art would sit on the brim: a pilot hat's goggles and brim got lids pasted on them,
 //  on roosters and bears alike, 30 Nov. Glasses, goggles and masks are already off in blinks())
 const EYE_SET_COVER = /pilot hat/i;
+const EYE_HAT = /cap|hat|beanie|toque|bandage|visor|helmet/i;   // (something worn on the forehead: the lids then take their colour from beside the eyes, not above them)
 const EYE_SETS = { Ghost_Ghost_Angry:{ half:false, skins:['Blue', 'White', 'Yellow', 'Lime Green', 'Mime', 'Fire'] },
   Wolf_Wolf_Heavy:{ half:true, skins:['Black', 'Roughed Up'] }, Wolf_Wolf_Hearts:{ half:true, skins:['Blue', 'Black', 'Roughed Up'] },
   Wolf_Wolf_Dollar_Signs:{ half:true, skins:['Blue', 'Black', 'Albino'] }, Wolf_Wolf_Suspisious:{ half:true, skins:['Black', 'Blue', 'Gold', 'Roughed Up'] },
   Bear_Bear_Suspicious:{ half:true, skins:['Light', 'Brown', 'Black', 'Albino'] }, Bear_Bear_Heavy:{ half:true, skins:['Brown', 'Black'] },
   Bear_Bear_Big:{ half:true, skins:['Light', 'Brown', 'Black', 'Gold'] }, Bear_Bear_Hearts:{ half:true, skins:['Black', 'Light', 'Brown'] },
   Bear_Bear_Sparkles:{ half:true, skins:['Brown', 'Light', 'Black', 'Albino'] }, Bear_Bear_Candy:{ half:true, skins:['Brown', 'Black', 'Albino'] },
-  Cock_Cock_Dollar_Signs:{ half:true, skins:['Brown', 'White', 'Black'] }, Cock_Cock_Heavy:{ half:true, skins:['Brown', 'Black'] } };
+  Cock_Cock_Dollar_Signs:{ half:true, skins:['Brown', 'White', 'Black'] }, Cock_Cock_Heavy:{ half:true, skins:['Brown', 'Black'] },
+  // (7 Dec: GEAUX's second Gemini batch; only the skins whose closed eyes came out clean in the blink pictures. Off for now:
+  //  Bear Bruised, Wolf Bruised, Wolf Eyelashes, Cock Suspicious, Gecko Eyelashes, Raccoon Big, see the eye sheets list)
+  Bear_Bear_Angry:{ half:true, skins:['Black', 'Brown', 'Gold', 'Light'] }, Bear_Bear_Sad:{ half:true, skins:['Black', 'Brown', 'Light'] },
+  Bear_Bear_Dollar_Signs:{ half:true, skins:['Black', 'Brown', 'Gold', 'Light'] }, Cock_Cock_Sad:{ half:true, skins:['Black', 'Brown'] },
+  Cock_Cock_Hearts:{ half:true, skins:['Black', 'Brown', 'White'] }, Cock_Cock_Bruised:{ half:true, skins:['Black', 'Brown', 'White'] },
+  Gecko_Gecko_Hearts:{ half:true, skins:['Blue', 'Dark', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Big:{ half:true, skins:['Blue', 'Dark', 'Gold', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Dollar_Signs:{ half:true, skins:['Blue', 'Gold', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Aqua:{ half:true, skins:['Blue', 'Dark', 'Pink', 'Teal'] },
+  Gecko_Gecko_Angry:{ half:true, skins:['Blue', 'Dark', 'Dragon', 'Gold', 'Leopard', 'Orange', 'Pink'] },
+  Gecko_Gecko_Bruised:{ half:true, skins:['Blue', 'Dark', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Suspicious:{ half:true, skins:['Blue', 'Dark', 'Leopard', 'Orange', 'Pink'] }, Gecko_Gecko_Heavy:{ half:true, skins:['Dark', 'Leopard', 'Teal'] } };
 const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:'k6965b', Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
 const KIT_GAPS = { Gecko:[[380, 705]] };
 const RIG_KINDS = new Set([]);   // kinds whose talking mouths are drawn fresh (rig.js) instead of copied from the kit   // where the background shows through inside a kind's outline (the gecko's tail and neck)
@@ -1258,7 +1271,7 @@ async function kitPrepare(id) {
       // closed-eye art made for this eye trait (tools/eyes_from_sheet.py): it blinks with that
       let eyeAlt = null; const eyeKey = kind + '_' + eyeBase(a.Eyes).replace(/ /g, '_');
       if (!sameEyes && blinks(a) && EYE_SETS[eyeKey] && (!EYE_SETS[eyeKey].skins || EYE_SETS[eyeKey].skins.includes(a.Skin)) && !EYE_SET_COVER.test(String(a.Accessory || ''))) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
-        try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face }; } catch (e) { eyeAlt = null; } }
+        try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face, flat:!!fj.flat, hat:EYE_HAT.test(String(a.Accessory || '')) }; } catch (e) { eyeAlt = null; } }
       const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
       // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
       let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }

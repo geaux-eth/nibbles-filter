@@ -959,7 +959,21 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
         const nA = near(bestK), kd = (k1, k2) => Math.abs((k1 >> 10) - (k2 >> 10)) + Math.abs(((k1 >> 5) & 31) - ((k2 >> 5) & 31)) + Math.abs((k1 & 31) - (k2 & 31));
         let oK = -1, oN = 0; for (const [key, cnt] of side) if (kd(key, bestK) > 3 && cnt > oN) { oN = cnt; oK = key; }
         if (dbg) dbg.lidSide = { above:bestK, aboveNear:nA, other:oK, otherNear:oK >= 0 ? near(oK) : 0, tot:sTot };
-        if (oK >= 0 && oN > 200 && near(oK) >= nA * (self.__lidSideX || 0.5)) { bestK = oK; bestN = oN; } }
+        // (first choice: this Nibble's own face colour, from round its mouth, when it's there beside the eyes too. A white rooster
+        //  in a blue cap closed its eyes in blue lids: its white was there, just less of it than the brim)
+        const cK = lidC ? ((Math.round(lidC[0]) >> 3) << 10) | ((Math.round(lidC[1]) >> 3) << 5) | (Math.round(lidC[2]) >> 3) : -1, nC = cK >= 0 ? near(cK) : 0;
+        if (dbg) Object.assign(dbg.lidSide, { face:cK, faceNear:nC });
+        // (and only when the colour above the eyes isn't fur at all: fur goes on down beside the eyes, a hat doesn't. A light
+        //  bear in a newsboy hat had its light fur above the eyes and got its muzzle's tan instead, 7 Dec)
+        //  (counted beside the lower half of the eyes, out past them: never the nose or a muzzle between and under them)
+        let lx0 = N, lx1 = 0; for (let p = 0; p < N * N; p++) if (lay[p]) { const x = p % N; if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; }
+        let bTot = 0, bA = 0; for (let p = 0; p < N * N; p++) { const y = (p / N) | 0, x = p % N; if (!lg[p] || lay[p] || y < yMid || (x >= lx0 && x <= lx1)) continue; const i = p * 4; if (T[i + 3] < 200) continue; bTot++;
+          const k = ((T[i] >> 3) << 10) | ((T[i + 1] >> 3) << 5) | (T[i + 2] >> 3); if (kd(k, bestK) <= 3) bA++; }
+        if (dbg) Object.assign(dbg.lidSide, { below:bA, belowTot:bTot });
+        if (cK >= 0 && kd(cK, bestK) <= 3) {}   // (the colour above the eyes is its face colour: the hat sits higher, nothing to change)
+        else if (bA >= bTot * (self.__lidBelowMin || 0.1)) {}   // (it's fur: keep it)
+        else if (cK >= 0 && nC > 200 && nC >= nA * (self.__lidFaceX || 0.15)) { let best = -1, bn = 0; for (const [key, cnt] of side) if (kd(key, cK) <= 3 && cnt > bn) { bn = cnt; best = key; } if (best >= 0) { bestK = best; bestN = Math.max(bn, 201); } }
+        else if (oK >= 0 && oN > 200 && near(oK) >= nA * (self.__lidSideX || 0.5)) { bestK = oK; bestN = oN; } }
       let lidF = bestK >= 0 && bestN > 200 ? [((bestK >> 10) << 3) + 4, (((bestK >> 5) & 31) << 3) + 4, ((bestK & 31) << 3) + 4] : lidC;
       // (a flat lid is drawn in this colour itself, so it must be the fur's exact colour, not its bin's middle: a box a few shades off
       //  showed round the closed eyes, 7 Dec)
