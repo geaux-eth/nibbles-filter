@@ -59,6 +59,7 @@ sz = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, [
 kb = ndimage.binary_dilation(KE, iterations=int(os.environ.get('KB', 40))); keep &= kb   # (KB=60 when a Nibble's eyes sit lower than the kit's: Cock Suspicious kept its open eye's lower lid)
 ys, xs = np.where(keep); box = np.zeros((1000, 1000), bool); box[max(0, ys.min() - 25):ys.max() + 25, max(0, xs.min() - 25):xs.max() + 25] = True; box &= kb
 area = ndimage.binary_dilation(keep, iterations=14) & box
+area = ndimage.binary_fill_holes(area)   # (7 Dec: a heart close to the fur's colour changed too little to count, and left a heart-shaped hole the Nibble's own eye showed through)
 lum = lambda X: X.sum(-1)
 # the face colour: the commonest non-ink colour the closed panel puts where the eyes were
 C4 = P[2][0][keep & (lum(P[2][0]) > 90)]; q = (C4 // 8); kk = q[:, 0] * 1024 + q[:, 1] * 32 + q[:, 2]; mk = np.bincount(kk).argmax()
@@ -68,7 +69,7 @@ base = re.sub(r'^(Gnome .+?)\s+(Pale|Stone|Dark|Wood|Gold)\s*$', r'\1', trait).s
 out = f'faces/eyes/{kind}_{base.replace(" ", "_")}'; os.makedirs(out, exist_ok=True)
 # the Nibble's own lines that aren't the eyes' (its nose, its head's outline, brows away from the eyes) stay as drawn: the
 # image tool redrew them a little differently in each panel
-srcI = src.astype(int); ink = lum(srcI) < 200
+srcI = src.astype(int); ink = lum(srcI) < min(200, .6 * lum(fc))   # (7 Dec: on a black or brown source the fur itself is under 200, so every line the sheet drew there was taken for the Nibble's own and cut out: the open eye showed through as ghost lines)
 eyeC = (np.abs(srcI - fc).sum(-1) > 90) & ~ink & area
 eyeC = ndimage.binary_opening(eyeC, iterations=2); eyeZone = np.zeros((1000, 1000), np.uint8)
 lb, nb = ndimage.label(ndimage.binary_dilation(eyeC, iterations=8))   # (stripes and pieces of one eye joined)
@@ -81,6 +82,7 @@ for i in range(1, nb + 1):   # each eye: the hull round its colours (pupils and 
 #  gave no hull at all)
 # (only pieces at the eyes themselves: the image tool redraws a muzzle's edge, an ear or a brow a little off, and the hull of
 #  that change took the muzzle top, the nose and an ear's pink onto every other skin, 30 Nov)
+eyeHull0 = eyeZone > 0   # (the eyes' own colours and what they hold: pupils, shine)
 nearEye = ndimage.binary_dilation(eyeZone > 0, iterations=10) if eyeZone.any() else None
 for i in range(1, n + 1):
     if sz[i - 1] < 300: continue
@@ -96,7 +98,7 @@ for k, (W, G) in ((3, P[1]), (4, P[2])):
     d |= eyeZone & ~G   # (the eyes whole: where the sheet's eyes sit a pixel off the picture's, their edges showed as streaks)
     d = ndimage.binary_closing(d, iterations=12) & area & ~G   # (one piece: the gap between two eyes let a stripe show)
     d &= ~((np.abs(W - srcI).sum(-1) < 60) & ~eyeHull)   # (not what the sheet left as the picture: a muzzle's edge)
-    d &= ~((np.abs(W - srcI).sum(-1) < 60) & ink & ~ndimage.binary_dilation(eyeC, iterations=5))   # (nor the nose beside the eyes, where the sheet left it: recoloured, an albino bear's came out gray)
+    d &= ~((np.abs(W - srcI).sum(-1) < 60) & ink & ~ndimage.binary_dilation(eyeHull0 | eyeC, iterations=5))   # (7 Dec: eyeC alone left out a wide pupil's middle, so a closed lash drawn across it was cut and the pupil's shine showed through)   # (nor the nose beside the eyes, where the sheet left it: recoloured, an albino bear's came out gray)
     if os.environ.get('NOTIGHT') is None: d &= ndimage.binary_dilation(eyeHull, iterations=int(os.environ.get('TIGHT', 8)))   # (the eyes and their outline only: everything else stays the Nibble's own)
     a = ndimage.gaussian_filter(d.astype(float), 0.7); a[~area] = 0
     W = W.copy(); sp = (W[..., 1] > W[..., 0] + 40) & (W[..., 1] > W[..., 2] + 40); W[sp, 1] = np.maximum(W[sp, 0], W[sp, 2])   # (the sheet's green fringe)

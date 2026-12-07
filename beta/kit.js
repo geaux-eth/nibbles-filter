@@ -964,7 +964,10 @@ export function fromKit(Timg, ref, { blink = true, dbg = null, wideFace = false,
         for (let p = 0; p < N * N; p++) { if (!lg[p] || lay[p]) continue; const i = p * 4; if (T[i + 3] < 200 || lum(T, i) < 200 || Math.abs(T[i] - lidF[0]) + Math.abs(T[i + 1] - lidF[1]) + Math.abs(T[i + 2] - lidF[2]) < 90) continue;
           if (Math.max(T[i], T[i + 1], T[i + 2]) - Math.min(T[i], T[i + 1], T[i + 2]) < (self.__wornSat || 90) || isSkinC(T[i], T[i + 1], T[i + 2])) continue;
           const key = ((T[i] >> 4) << 8) | ((T[i + 1] >> 4) << 4) | (T[i + 2] >> 4); hw.set(key, (hw.get(key) || 0) + 1); }
-        const wk = new Set(); for (const [key, cnt] of hw) if (cnt > 150) wk.add(key);
+        //  (and only a colour that lives mostly outside the eyes' area: a halo's rim crosses it, but a gecko's hearts sit in its
+        //  eyes, poke a little past the sheet's lids, and stayed on top of the closed eyes, 7 Dec)
+        const hin = new Map(); for (let p = 0; p < N * N; p++) { if (!lay[p]) continue; const i = p * 4; if (T[i + 3] < 200) continue; const key = ((T[i] >> 4) << 8) | ((T[i + 1] >> 4) << 4) | (T[i + 2] >> 4); if (hw.has(key)) hin.set(key, (hin.get(key) || 0) + 1); }
+        const wk = new Set(); for (const [key, cnt] of hw) if (cnt > 150 && cnt > (hin.get(key) || 0)) wk.add(key);
         if (wk.size) { worn = new Uint8Array(N * N); let wn = 0; for (let p = 0; p < N * N; p++) { if (!lay[p]) continue; const i = p * 4; if (T[i + 3] < 200) continue; if (wk.has(((T[i] >> 4) << 8) | ((T[i + 1] >> 4) << 4) | (T[i + 2] >> 4))) { worn[p] = 1; wn++; } }
           worn = grow(worn, 2); if (dbg) { dbg.wornN = wn; dbg.wornK = [...wk].map(k => [(k >> 8) << 4, ((k >> 4) & 15) << 4, (k & 15) << 4]); } } }
       const furAt = p => near[p] >= 0 ? [T[near[p] * 4], T[near[p] * 4 + 1], T[near[p] * 4 + 2]] : lidAt(p);
