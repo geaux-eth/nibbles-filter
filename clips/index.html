@@ -221,13 +221,6 @@ header .credit b{font-weight:400}
 html[data-app=clips] .device:not(.clips-dev){display:none}
 html:not([data-app=clips]) .clips-dev{display:none}
 .clips-dev[hidden]{display:none}
-.cl-logo{display:flex;align-items:center;gap:2px}
-.cl-w{align-items:flex-start}
-.cl-ic{width:46px;height:46px;flex:none;transform:rotate(-10deg)}
-.cl-w{margin:0;display:flex;flex-direction:column;line-height:.84}
-.cl-w b{font:400 24px/.9 var(--display);letter-spacing:.02em;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
-.cl-w b.n{color:var(--gold)} .cl-w b.c{color:var(--cream)}
-.clips-dev .credit{margin-left:50px}
 #clCcT.on{background:var(--green)}
 .cl-screen{position:relative;width:100%;height:100%;border-radius:15px;overflow:hidden;background:#9fe8ff}
 /* the clip stands at the bottom, smaller than the screen, on its own sky colour: the top quarter is clear for the captions */
@@ -509,11 +502,7 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
 </div>
 <div class="device clips-dev" id="clipsDev" hidden>
   <header>
-    <div class="brand"><div class="cl-logo">
-      <svg class="cl-ic" viewBox="0 0 100 100" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round" aria-hidden="true">
-        <rect x="14" y="40" width="72" height="46" rx="7" fill="#ffd23f"/><path d="M14 40 L80 22 L85 37 Z" fill="#fff"/><path d="M33 34 L40 25 M53 29 L60 20" stroke-width="5"/>
-        <path d="M42 52 L62 63 L42 74 Z" fill="#df3a4e" stroke-width="5"/></svg>
-      <h1 class="cl-w"><b class="n">NIBBLE</b><b class="c">CLIPS</b></h1></div>
+    <div class="brand"><h1 style="margin:0"><img class="logo" src="clips_logo.webp" alt="Nibble Clips" width="138" height="46"></h1>
       <div class="credit">BUILT by <b>GEAUX</b></div></div>
     <label class="toggle on" id="clCcT"><span>CC</span><input type="checkbox" id="clCc" checked aria-label="Captions on the reel"><i></i></label>
   </header>
