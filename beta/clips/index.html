@@ -1487,12 +1487,13 @@ function fetchNibble(id) {
     if (art.laser) { pg.globalCompositeOperation = 'destination-out'; pg.drawImage(art.laser.img, 0, 0, 1000, 1000); pg.globalCompositeOperation = 'source-over'; }
     const colOpaque = x => { const d = pg.getImageData(x, 0, 1, 1000).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; };
     art.edgeL = colOpaque(1) > 40; art.edgeR = colOpaque(998) > 40;
-    if (art.laser) { art.laser.ext = laserExt(art.laser.img);
+    if (art.laser) { art.laser.ext = laserExt(art.laser.img, imgs[0]);
       // the body's edge columns without the beam in them (a beam row borrows the body pixel just above or below it)
       const ec = document.createElement('canvas'); ec.width = 4; ec.height = 1000; const eg = ec.getContext('2d');
       [0, 1, 998, 999].forEach((cx, k) => { const col = pg.getImageData(cx, 0, 1, 1000), d = col.data;
         for (let y = 0; y < 1000; y++) if (d[y * 4 + 3] < 200) { let a = y - 1; while (a >= 0 && d[a * 4 + 3] < 200) a--; let b = y + 1; while (b < 1000 && d[b * 4 + 3] < 200) b++;
-          const src = a >= 0 && (b >= 1000 || y - a <= b - y) ? a : b < 1000 ? b : -1; if (src >= 0 && Math.min(Math.abs(y - a), Math.abs(b - y)) < 140) for (let c = 0; c < 4; c++) d[y * 4 + c] = d[src * 4 + c]; }
+          const src = a >= 0 && b < 1000 && b - a < 280 ? (y - a <= b - y ? a : b) : -1; if (src >= 0)   // (only a beam across the body: a gap with body above AND below it. Open air above a shoulder was filled too, so a laser wolf on a wide screen got a slab up to the top of the frame, 8 Dec)
+          for (let c = 0; c < 4; c++) d[y * 4 + c] = d[src * 4 + c]; }
         eg.putImageData(col, k, 0); });
       art.edgeCols = ec; }
     let trait = null;
@@ -2179,9 +2180,12 @@ function unMagic(art) {
 }
 // laser eyes run off the edge of the picture: past that edge the beam carries on along its own line (each column of
 // the beam near the edge, copied outward and shifted by the beam's slope), so a tilted head never bends it toward the side
-function laserExt(img) {
+function laserExt(img, base) {
   const N = 1000, E = 900, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
   g.drawImage(img, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, out = [];
+  // (the beam carries on as the whole picture has it at the edge, its white core too: the laser layer alone is only part of it,
+  //  and the beam outside the picture showed a hole the backdrop's colour, 8 Dec. Its rows are still found on the laser layer)
+  if (base) g.drawImage(base, 0, 0, N, N);
   const rows = x => { let a = -1, b = -1, n = 0, sy = 0; for (let y = 0; y < N; y++) if (d[(y * N + x) * 4 + 3] > 40) { if (a < 0) a = y; b = y; n++; sy += y; } return n > 6 ? { a, b, c:sy / n } : null; };
   for (const side of [0, 1]) {
     const x0 = side ? N - 4 : 3, x1 = side ? N - 60 : 60, r0 = rows(x0), r1 = rows(x1); if (!r0 || !r1) continue;
@@ -2224,6 +2228,30 @@ const LOOP_C = [0, 0].map(() => { const c = document.createElement('canvas'); c.
 // the picture's last row, gap-free: each column takes its lowest solid pixel near the bottom (a drawn body often
 // thins out or has little gaps right at the edge, which would show as streaks when the row is stretched down)
 const STRIPS = new WeakMap();
+// A body cut off at the picture's side carries on past it as a shoulder that slopes away and down out of the frame: each column
+// further out is the body's own edge column moved a little further down. (It used to be the edge column stretched straight
+// out, which made a flat-topped slab beside a cloaked wolf on a wide screen, a black rectangle stuck to its side, 8 Dec.)
+// Only the body that runs down to the bottom is carried on, never an ear or a held thing that happens to touch the side.
+const SIDES = new WeakMap();
+function sideBody(img, sx, strip, stripX, w, right) {
+  let m = SIDES.get(img); if (!m) SIDES.set(img, m = new Map());
+  const key = sx + '|' + w; let c = m.get(key); if (c) return c;
+  if (m.size > 12) m.clear();
+  const t = document.createElement('canvas'); t.width = 1; t.height = 1000; const tg = t.getContext('2d', { willReadFrequently:true });
+  tg.drawImage(img, sx, 0, 1, 1000, 0, 0, 1, 1000);
+  const col = tg.getImageData(0, 0, 1, 1000).data; t.width = t.height = 0;
+  const sg = document.createElement('canvas'); sg.width = 1; sg.height = 1; const sgc = sg.getContext('2d', { willReadFrequently:true }); sgc.drawImage(strip, stripX, 0, 1, 1, 0, 0, 1, 1);
+  const sp = sgc.getImageData(0, 0, 1, 1).data;
+  let top = 999; while (top > 0 && col[(top - 1) * 4 + 3] > 40) top--;   // the run of body up from the bottom (gaps of a few pixels allowed)
+  for (let y = top - 1, gap = 0; y >= 0; y--) { if (col[y * 4 + 3] > 40) { top = y; gap = 0; } else if (++gap > 6) break; }
+  const H = 1300, drop = d => d * (self.__sideDrop || 0.15) + d * d * (self.__sideCurve || 0.0006);
+  c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H; const g = c.getContext('2d'), im = g.createImageData(c.width, H), o = im.data;
+  for (let d = 0; d < c.width; d++) { const cx = right ? d : c.width - 1 - d, dr = Math.round(drop(d));
+    for (let y = top + dr; y < H; y++) { const sy = y - dr, i = (y * c.width + cx) * 4;
+      if (sy < 1000) { const j = sy * 4; o[i] = col[j]; o[i + 1] = col[j + 1]; o[i + 2] = col[j + 2]; o[i + 3] = col[j + 3]; }
+      else { o[i] = sp[0]; o[i + 1] = sp[1]; o[i + 2] = sp[2]; o[i + 3] = sp[3]; } } }
+  g.putImageData(im, 0, 0); m.set(key, c); return c;
+}
 function bottomStrip(img) {
   let c = STRIPS.get(img); if (c) return c;
   const t = document.createElement('canvas'); t.width = 1000; t.height = 40; const tg = t.getContext('2d', { willReadFrequently:true });
@@ -2415,9 +2443,33 @@ function drawLoopBody(t, x, y, size) {
   else if (S.eye.cur > 0 && S.art.eyes[S.eye.cur]) fg.drawImage(S.art.eyes[S.eye.cur], 0, 0, 1000, 1000);   // the blink goes in the same masked face, so it never spills past the flames
   fg.globalCompositeOperation = 'destination-in'; fg.drawImage(tr.holeImg, 0, 0, 1000, 1000); if (tr.innerImg) fg.drawImage(tr.innerImg, 0, 0, 1000, 1000);
   ctx.drawImage(lc, x, y, size, size); ctx.drawImage(fc, x, y, size, size);
+  // laser eyes on a moving body: the moving frames have no beam, so the picture's own beam is laid back over them (it was only
+  // the faint streaming light, and the solid beam carried on past the picture's edge from nowhere, 8 Dec)
+  if (S.art.laser) { const bs = beamSolid(S.art); if (bs) ctx.drawImage(bs, x, y, size, size); }
   // a tongue hanging out past the face reaches over the moving body (the face's outline would cut it off)
   // the resting face's tongue only (the other mouths keep just a stray end of it)
   const tg = shownMouth(S.mouth.cur) === 0 && tongueOf(S.art.mouths[0], tr.holeImg); if (tg) { const k = size / 1000; ctx.drawImage(tg.c, x + tg.x * k, y + tg.y * k, tg.c.width * k, tg.c.height * k); }
+}
+// the beams as the picture draws them (white core, coloured rim), cut from the base: traced from the right edge inward along
+// the white core, a run at a time, until it reaches the eye (the run suddenly gets much taller) or ends; then the rim above and below
+function beamSolid(A) {
+  const L = A.laser; if (L.solid !== undefined) return L.solid;
+  const N = 1000, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
+  g.drawImage(A.base, 0, 0, N, N); const im = g.getImageData(0, 0, N, N), d = im.data, m = new Uint8Array(N * N);
+  const white = i => d[i * 4 + 3] > 150 && d[i * 4] > 225 && d[i * 4 + 1] > 225 && d[i * 4 + 2] > 215;
+  const rim = i => d[i * 4 + 3] > 60 && d[i * 4] > 220 && d[i * 4 + 1] > 190 && (d[i * 4 + 2] < 140 || d[i * 4 + 2] > 200);
+  const runs = (x, ok) => { const r = []; let st = -1; for (let y = 0; y <= N; y++) { const on = y < N && white(y * N + x) && ok(y); if (on && st < 0) st = y; else if (!on && st >= 0) { if (y - st >= 3) r.push([st, y - 1]); st = -1; } } return r; };
+  const [, by0, , by1] = L.box; let prev = runs(N - 1, y => y >= by0 && y <= by1), n = 0;
+  for (let x = N - 1; x >= 0 && prev.length; x--) {
+    const rs = x === N - 1 ? prev : runs(x, y => prev.some(r => y >= r[0] - 3 && y <= r[1] + 3)).filter(r => prev.some(p => r[1] - r[0] <= (p[1] - p[0]) * 1.4 + 8 && r[1] >= p[0] - 3 && r[0] <= p[1] + 3));
+    for (const [a, b] of rs) { for (let y = a; y <= b; y++) m[y * N + x] = 1; n += b - a + 1;
+      for (let y = a - 1; y >= Math.max(0, a - 18) && rim(y * N + x); y--) m[y * N + x] = 1;
+      for (let y = b + 1; y <= Math.min(N - 1, b + 18) && rim(y * N + x); y++) m[y * N + x] = 1; }
+    prev = rs;
+  }
+  if (n < 2000) { c.width = c.height = 0; return L.solid = null; }
+  for (let i = 0; i < N * N; i++) if (!m[i]) d[i * 4 + 3] = 0;
+  g.putImageData(im, 0, 0); return L.solid = c;
 }
 const TONGUES = new WeakMap();
 // the tongue's own pixels (pink, with its ink outline), cut to its box: { c, x, y } in the 1000px art, or null.
@@ -2513,8 +2565,8 @@ function drawNibble(t) {
   ctx.drawImage(strip, 0, 0, 1000, 1, x, y + size - lift, size, size * 0.3 + lift);
   const ec = A.edgeCols && ext === A.base ? A.edgeCols : null;   // a laser Nibble's sides are stretched without the beam
   const sw = Math.max(size * 0.5, x + size * 0.1), swR = Math.max(size * 0.5, W - x - size + size * 0.1);   // (as far as the frame's edge, and a little past it for a tilt)
-  if (A.edgeL && !solo) { ctx.drawImage(ec || ext, 0, 0, 2, 1000, x - sw + 1, y, sw, size); ctx.drawImage(strip, 0, 0, 2, 1, x - sw + 1, y + size - 1, sw, size*0.3); }
-  if (A.edgeR && !solo) { ctx.drawImage(ec || ext, ec ? 2 : 998, 0, 2, 1000, x + size - 1, y, swR, size); ctx.drawImage(strip, 998, 0, 2, 1, x + size - 1, y + size - 1, swR, size*0.3); }
+  if (A.edgeL && !solo) { const c = sideBody(ec || ext, ec ? 0 : 0, strip, 0, Math.ceil(sw * 1000 / size), false); ctx.drawImage(c, x - sw + 1, y, sw, c.height * size / 1000); }
+  if (A.edgeR && !solo) { const c = sideBody(ec || ext, ec ? 3 : 999, strip, 999, Math.ceil(swR * 1000 / size), true); ctx.drawImage(c, x + size - 1, y, swR, c.height * size / 1000); }
   if (A.laser && A.laser.ext) { const k = size / 1000; for (const e of A.laser.ext) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
 
   const cfg = NIBBLES[S.id], under = S.trait && S.trait.under, looped = S.trait && S.trait.holeImg;
