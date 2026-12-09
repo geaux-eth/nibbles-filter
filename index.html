@@ -132,13 +132,33 @@ header .credit b{font-weight:400}
   header{padding:0 10px 0 9px;gap:6px} header .logo{height:40px}
   .toggle{gap:6px;padding:3px 4px 3px 9px;font-size:12px} .toggle i{width:46px;height:27px} .toggle i::after{width:19px;height:19px} .toggle input:checked + i::after{transform:translateX(19px)}
 }
+/* short windows (a laptop's Nibble This studio frame, a phone): the controls get smaller so the screen keeps its room,
+   and everything always fits the frame's height with nothing to scroll (CD, Dec 4) */
+@media (max-height:640px){
+  .device:not(.clips-dev){gap:7px;padding-top:9px;padding-bottom:11px;margin-top:max(6px,env(safe-area-inset-top));margin-bottom:max(8px,env(safe-area-inset-bottom))}
+  .device:not(.clips-dev) header .logo{height:36px} .device:not(.clips-dev) header .credit{font-size:7.5px;margin-left:20px}
+  .device:not(.clips-dev) header .toggle{padding:3px 4px 3px 9px;font-size:12px} .device:not(.clips-dev) header .toggle i{width:46px;height:26px} .device:not(.clips-dev) header .toggle i::after{width:18px;height:18px} .device:not(.clips-dev) header .toggle input:checked + i::after{transform:translateX(20px)}
+  #txtIn,.aa{height:34px} .aa{width:34px;font-size:16px} .textbar .toggle{padding:2px 4px 2px 9px} .textbar .toggle i{height:24px}
+  .tool{height:30px;font-size:12px}
+  .device:not(.clips-dev) .bar{padding-top:6px} .device:not(.clips-dev) .ctl{gap:4px} .device:not(.clips-dev) .circ{width:42px;height:42px;margin-top:3px} .device:not(.clips-dev) .ctl.rec-c .circ{width:54px;height:54px} .device:not(.clips-dev) .lbl{font-size:9px}
+}
+/* a phone on its side (or any very short, wide frame): the screen on the left, the controls in a column on the right */
+@media (max-height:500px) and (min-aspect-ratio:4/3){
+  .device:not(.clips-dev){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,40%);grid-template-rows:auto auto auto 1fr auto;column-gap:12px;row-gap:7px;max-width:980px}
+  .device:not(.clips-dev) > header{grid-column:2;grid-row:1;padding:0 2px}
+  .device:not(.clips-dev) > .textbar{grid-column:2;grid-row:2}
+  .device:not(.clips-dev) > .tools{grid-column:2;grid-row:3}
+  .device:not(.clips-dev) > .bar{grid-column:2;grid-row:5;margin:0;padding:6px 0 0;border-top:0}
+  .device:not(.clips-dev) > .bezel{grid-column:1;grid-row:1 / 6;min-height:0}
+  .device:not(.clips-dev) .dock{column-gap:2px}
+}
 @media (max-width:350px){
   header .logo{height:36px} header .credit{font-size:7.5px;margin-left:20px}
   .toggle{font-size:11px} .textbar .toggle{font-size:11px;padding-left:8px}
   .pop{padding:8px 8px 12px} .prow{gap:5px} .sw{width:24px;height:24px} .chipb.seg{padding:6px 8px 4px} .circ{width:44px;height:44px} .ctl.rec-c .circ{width:54px;height:54px} .lbl{font-size:8.5px} .bar{padding:8px 4px 0}
 }
 
-/* tools row: music, sound board, Nibble a Video */
+/* tools row: music, sound board, Nibble Clips */
 .tools{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;width:100%;margin:0 auto}
 .tool{min-width:0;height:36px;padding:3px 6px 0;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);
   font:400 13px/1 var(--display);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -146,6 +166,11 @@ header .credit b{font-weight:400}
 .tool:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .tool.hot{background:var(--red);color:#fff}
 .tools .pop{top:auto;bottom:calc(100% + 10px)}
+.capw{position:relative;min-width:0;display:flex}
+.capw .tool{flex:1;padding-right:34px}
+.cap-i{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:2px 0 0;border:2px solid var(--ink);border-radius:50%;background:var(--cream);
+  font:800 16px/1 var(--body);font-style:italic;cursor:pointer}
+.cap-i[aria-expanded=true]{background:var(--ink);color:#fff}
 .trk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:7px 10px 5px;
   font:400 14px/1.1 var(--display);letter-spacing:.02em;cursor:pointer}
 .trk.on{background:var(--gold);box-shadow:2px 2px 0 var(--ink)}
@@ -191,7 +216,62 @@ header .credit b{font-weight:400}
 .pk-card-n p{margin:0;font:500 14px/1.4 var(--body);color:#444;max-width:34ch}
 .pk-c{position:absolute;right:6px;bottom:6px;min-width:24px;height:24px;padding:3px 6px 0;border:2px solid var(--ink);border-radius:999px;background:var(--gold);font:400 13px/1 var(--display);text-align:center}
 
-/* Nibble a Video window */
+/* Nibble Clips' first screen: its own gadget, like the filter's (a reel of Nibbled clips, captions, one button) */
+html[data-app=clips] .device:not(.clips-dev){display:none}
+html:not([data-app=clips]) .clips-dev{display:none}
+.clips-dev[hidden]{display:none}
+.cl-logo{display:flex;align-items:center;gap:2px}
+.cl-w{align-items:flex-start}
+.cl-ic{width:46px;height:46px;flex:none;transform:rotate(-10deg)}
+.cl-w{margin:0;display:flex;flex-direction:column;line-height:.84}
+.cl-w b{font:400 24px/.9 var(--display);letter-spacing:.02em;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
+.cl-w b.n{color:var(--gold)} .cl-w b.c{color:var(--cream)}
+.clips-dev .credit{margin-left:50px}
+#clCcT.on{background:var(--green)}
+.cl-screen{position:relative;width:100%;height:100%;border-radius:15px;overflow:hidden;background:#9fe8ff}
+/* the clip stands at the bottom, smaller than the screen, on its own sky colour: the top quarter is clear for the captions */
+.cl-vid{position:absolute;left:50%;bottom:0;height:76%;width:auto;max-width:none;transform:translateX(-50%);opacity:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.cl-vid.on{opacity:1}
+.cl-fx{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:none;z-index:2}
+.cl-cap{position:absolute;left:5%;right:5%;top:4%;text-align:center;font:400 28px/1.05 var(--display);letter-spacing:.02em;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;z-index:3;pointer-events:none}
+.cl-cap i{font-style:normal;color:var(--gold)}
+.cl-cap span{display:inline-block;animation:clPop .18s ease-out}
+@keyframes clPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.cl-mute{position:absolute;right:12px;bottom:12px;z-index:4;width:46px;height:46px;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);padding:5px;cursor:pointer}
+.cl-mute svg{width:100%;height:100%;display:block;fill:none;stroke:var(--ink);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.cl-mute .sp{fill:var(--gold)} .cl-mute .w{display:none} .cl-mute.on .w{display:inline} .cl-mute.on .x{display:none}
+.clips-dev .glare{z-index:4}
+.cl-steps{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cl-step{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 6px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);text-align:center}
+.cl-step .num{width:24px;height:24px;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);font:400 13px/20px var(--display);text-align:center}
+.cl-step span{font:400 11px/1.1 var(--display);letter-spacing:.02em}
+.cl-step small{font:600 11px/1.15 var(--body);opacity:.65}
+.cl-bar{padding:12px 14px 0}
+.cl-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:60px;border:3px solid var(--ink);border-radius:999px;background:var(--red);color:#fff;
+  font:400 22px/1 var(--display);letter-spacing:.04em;box-shadow:3px 4px 0 var(--ink);cursor:pointer}
+.cl-go:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.cl-go svg{width:28px;height:28px}
+.cl-note{font:600 12px/1.3 var(--body);opacity:.6;text-align:center;margin:8px 0 0}
+@media (max-height:700px){ .cl-steps small{display:none} .cl-go{height:52px;font-size:19px} }
+/* Clips on a phone on its side: the reel on the left, the steps and the button on the right */
+@media (max-height:500px) and (min-aspect-ratio:4/3){
+  .clips-dev{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(250px,1fr);grid-template-rows:auto 1fr auto;column-gap:12px;row-gap:8px;max-width:980px}
+  .clips-dev > header{grid-column:2;grid-row:1;padding:0 2px}
+  .clips-dev > .cl-bezel{grid-column:1;grid-row:1 / 4;min-height:0}
+  .clips-dev > .cl-steps{grid-column:2;grid-row:2;align-self:center}
+  .clips-dev > .cl-bar{grid-column:2;grid-row:3;margin:0;padding:4px 0 0;border-top:0}
+  .cl-cap{font-size:22px}
+}
+/* Nibble Clips (the same page with data-app="clips"): the video window is the whole page */
+html[data-app=clips] .vm{background:var(--page);align-items:flex-start;padding-top:max(16px,env(safe-area-inset-top))}
+html[data-app=clips] .vm-card{max-width:520px}
+html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
+.vm-card.home #vmClose{display:none}
+.vm-card.home h3{font-size:34px;margin:4px 0 6px}
+.clips-lead{font:700 17px/1.3 var(--body)}
+.clips-steps{margin:8px 0 14px;padding-left:22px;font:500 15px/1.45 var(--body)}
+.clips-steps b{font-weight:800}
+/* Nibble Clips window */
 .vm{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(22,22,22,.45)}
 .vm[hidden]{display:none}
 .vm.rendering{align-items:flex-start;background:none;pointer-events:none}
@@ -263,6 +343,8 @@ header .credit b{font-weight:400}
 .ed-bstack{position:relative;display:block;width:44px;height:34px}.ed-bstack .circ{position:absolute;top:4px;width:26px;height:26px}.ed-bstack .circ:nth-child(1){left:0}.ed-bstack .circ:nth-child(2){left:9px;top:0}.ed-bstack .circ:nth-child(3){left:18px}
 .ed-back{background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(120,80,200,.06) 10px 20px)}
 .ed-head .lbl{font-size:8.5px;max-width:58px}
+.ed-hw{position:relative}
+.ed-out{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);background:#fff;font:700 11px/1 system-ui,sans-serif;padding:0;cursor:pointer;z-index:2}
 .ed-head.on{background:var(--c)}
 .ed-scroll{min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .ed-inner{position:relative;padding-right:24px}
@@ -273,6 +355,7 @@ header .credit b{font-weight:400}
 .ed-lane{position:relative;height:56px;border-bottom:1.5px solid #ddd}
 .ed-lane.on{background:rgba(255,210,63,.18)}
 .ed-blk{position:absolute;top:8px;height:40px;border:2.5px solid var(--ink);border-radius:9px;touch-action:pan-x pan-y;cursor:grab;box-sizing:border-box}
+.ed-blk.ed-ro{cursor:pointer;border-style:dashed}
 .ed-blk.sel{touch-action:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--gold);z-index:2}
 .ed-blk.drag{z-index:5;cursor:grabbing;will-change:left,width,transform}
 .ed-blk.now{filter:brightness(1.12);outline:2px dashed var(--ink);outline-offset:1px}
@@ -388,13 +471,19 @@ header .credit b{font-weight:400}
   </div>
 
   <div class="tools">
-    <button class="tool" id="musicBtn" type="button" aria-expanded="false">Music</button>
+    <div class="capw"><button class="tool" id="capBtn" type="button" aria-pressed="false">Captions</button><button class="cap-i" id="capInfo" type="button" aria-label="About live captions" aria-expanded="false">i</button></div>
+    <button class="tool" id="musicBtn" type="button" aria-expanded="false" hidden>Music</button>
     <button class="tool" id="sfxBtn" type="button" aria-expanded="false">Sound FX</button>
     <div class="pop" id="musicPop" hidden>
       <h4>Background music</h4><div class="prow" id="trkRow" style="display:grid;gap:6px"></div>
       <h4>Volume</h4><input class="vol" id="musicVol" type="range" min="0" max="100" value="45" aria-label="Music volume">
       <div class="prow"><button class="chipb seg" id="hpBtn" type="button">Headphones</button></div>
       <p class="note" id="musicNote">Music goes into your saved clips. With the camera on it only plays out loud if you turn on Headphones, so the mic doesn't hear it.</p>
+    </div>
+    <div class="pop" id="capPop" hidden>
+      <h4>Live captions</h4>
+      <p class="note">Your words show on screen as you talk, and they go into your recordings.</p>
+      <p class="note">Your browser turns speech into words: on iPhone your voice goes to Apple to be read, in Chrome to Google. Nothing is kept by Nibble FILTER. It doesn't work in Firefox.</p>
     </div>
     <div class="pop" id="sfxPop" hidden>
       <h4>Sound FX: tap to play, they go into your clip</h4><div class="pads" id="pads"></div>
@@ -409,13 +498,40 @@ header .credit b{font-weight:400}
       </button><span class="lbl" id="recLbl">Record</span></div>
     <label class="ctl"><span class="circ"><span class="shape-i" id="shapeIcon" style="width:22px;height:22px"></span></span><span class="lbl">Ratio</span>
       <select id="shapeSel" aria-label="Shape"></select></label>
-    <div class="ctl"><button class="circ" id="vidBtn" type="button" aria-label="Nibble a Video">
+    <div class="ctl"><button class="circ" id="vidBtn" type="button" aria-label="Nibble Clips">
         <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round">
           <rect x="22" y="42" width="56" height="36" rx="5" fill="#ffd23f"/>
           <path d="M22 42 L74 28 L78 40 Z" fill="#fff"/><path d="M36 38 L42 31 M52 34 L58 27" stroke-width="5"/>
           <path d="M44 52 L58 60 L44 68 Z" fill="#df3a4e" stroke-width="4"/>
-        </svg></button><span class="lbl">Video</span></div>
+        </svg></button><span class="lbl">Clips</span></div>
   </div></nav>
+</div>
+<div class="device clips-dev" id="clipsDev" hidden>
+  <header>
+    <div class="brand"><div class="cl-logo">
+      <svg class="cl-ic" viewBox="0 0 100 100" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round" aria-hidden="true">
+        <rect x="14" y="40" width="72" height="46" rx="7" fill="#ffd23f"/><path d="M14 40 L80 22 L85 37 Z" fill="#fff"/><path d="M33 34 L40 25 M53 29 L60 20" stroke-width="5"/>
+        <path d="M42 52 L62 63 L42 74 Z" fill="#df3a4e" stroke-width="5"/></svg>
+      <h1 class="cl-w"><b class="n">NIBBLE</b><b class="c">CLIPS</b></h1></div>
+      <div class="credit">BUILT by <b>GEAUX</b></div></div>
+    <label class="toggle on" id="clCcT"><span>CC</span><input type="checkbox" id="clCc" checked aria-label="Captions on the reel"><i></i></label>
+  </header>
+  <div class="bezel cl-bezel">
+    <div class="cl-screen" id="clScreen">
+      <video class="cl-vid" id="clVidA" playsinline muted preload="auto"></video><video class="cl-vid" id="clVidB" playsinline muted preload="auto"></video>
+      <canvas class="cl-fx" id="clFx" width="320" height="240"></canvas>
+      <div class="cl-cap" id="clCap" aria-live="off"></div>
+      <button class="cl-mute" id="clMute" type="button" aria-label="Sound on"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="sp" d="M8 15 H14 L22 8 V32 L14 25 H8 Z"/><path class="x" d="M27 15 L35 25 M35 15 L27 25"/><path class="w" d="M27 13 Q33 20 27 27 M30 9 Q39 20 30 31"/></svg></button>
+      <svg class="glare" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round"><path d="M4 19 Q4 4 19 4" stroke-width="4"/><path d="M4 26.5 L4 26.6" stroke-width="4"/></svg>
+    </div>
+  </div>
+  <div class="cl-steps">
+    <div class="cl-step"><div class="num">1</div><span>ADD A VIDEO</span><small>up to 90 s</small></div>
+    <div class="cl-step"><div class="num">2</div><span>PICK NIBBLES</span><small>one per person</small></div>
+    <div class="cl-step"><div class="num">3</div><span>CAPTIONS</span><small>words appear as said</small></div>
+  </div>
+  <div class="bar cl-bar"><label class="cl-go"><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6 V22 M7 14 L15 6 L23 14"/></svg>CHOOSE A VIDEO<input id="clFile" type="file" accept="video/*" hidden></label>
+    <p class="cl-note" id="clNote">Nothing is uploaded: it all happens on this phone.</p></div>
 </div>
 <select id="nibbleSel" aria-label="Nibble" hidden>
         <option value="4075">Ghost #4075</option>
@@ -479,7 +595,7 @@ header .credit b{font-weight:400}
 </div></div>
 <div class="vm" id="vm" hidden><div class="vm-card" role="dialog" aria-modal="true" aria-labelledby="vmTitle">
   <button class="vm-x" id="vmClose" type="button" aria-label="Close">✕</button><button class="vm-i" id="vmInfo" type="button" aria-label="How it works" hidden>i</button>
-  <h3 id="vmTitle">Nibble a Video</h3><div id="vmBody"></div>
+  <h3 id="vmTitle">Nibble Clips</h3><div id="vmBody"></div>
 </div></div>
 <video id="cam" playsinline muted style="display:none"></video>
 
@@ -488,7 +604,16 @@ header .credit b{font-weight:400}
 // Config
 // ---------------------------------------------------------------------------
 const MP_VERSION = '0.10.14';
-const CODE = document.documentElement.dataset.code || '';   // (the beta copy keeps its own code in beta/; art and data are shared)
+const CODE = document.documentElement.dataset.code || '';
+// (one page, two tools: the same code makes Nibble FILTER (the camera) and Nibble Clips (your own video), clips/index.html
+//  has data-app="clips". Made by tools/beta.sh, so a fix to the face engine lands in both)
+const APP = document.documentElement.dataset.app === 'clips' ? 'clips' : 'filter';
+// (the page's own scripts, as full addresses: iPhone browsers resolve import() against the page's own folder, not <base>,
+// so 'beta/kit.js' became beta/beta/kit.js on the debug site and every kit Nibble failed to load)
+const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
+// (and when one won't load, the tracking device notes the address and what the server said, so a phone's failure can be told
+// apart: not found, a network drop, or the script itself)
+const codeImport = f => import(codeURL(f)).catch(async e => { try { const r = await fetch(codeURL(f), { cache:'no-store' }); trk('importFailed', [codeURL(f), r.status, (r.headers.get('content-type') || '').slice(0, 40), String(e && e.message || e).slice(0, 120)]); } catch (e2) { trk('importFailed', [codeURL(f), 'no answer', String(e2).slice(0, 80)]); } throw e; });   // (the beta copy keeps its own code in beta/; art and data are shared)
 const ART_V = '20261207-1800';   // bump when art changes, so phones never show old cached frames
 const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
@@ -530,6 +655,8 @@ const NIBBLES = {
   k4946: { bg:'#9ee8ff', fullFace:true },
   k500: { bg:'#ffc185', fullFace:true },
   k929b: { bg:'#8aecd3', fullFace:true },   // the beaver kit with the chipped tooth (broken-tooth beavers)
+  k4507m: { bg:'#8aecd3', fullFace:true },
+  k6965b: { bg:'#9ee8ff', fullFace:true },   // the gecko kit with its L mouth redrawn so the chin stays put (30 Nov: the old one dropped the chin past other geckos' outlines)   // the match rooster kit: its own notched, stubbled beak with the match (Match cocks, 30 Nov)
   // the special Nibbles (robots, dissections, one of ones): their own ten mouths (and blink where they have one), made from Canva sheets
   546: { bg:'#3e3951', fullFace:true, layout:{"at":[640,664,1.35],"mb":[450,508,830,820],"eb":[0,0,0,0]} },
   2775: { bg:'#385049', fullFace:true, layout:{"at":[665,586,1.35],"mb":[574,508,756,664],"eb":[0,0,0,0]} },
@@ -789,7 +916,7 @@ new ResizeObserver(fitStage).observe($('bezel'));
 addEventListener('resize', fitStage);
 setShape('Square');
 // Each control shows a picture of its current choice; the name sits underneath.
-const FACE_AT = { k929b:[516,455,1.35], k500:[573,533,1.35], k4946:[609,582,1.35], k2757:[612,590,1.35], k5842:[611,581,1.35], 757:[608,610,1.35], 929:[516,455,1.35], 67:[564,554,1.35], 1680:[559,536,1.35], 310:[560,589,1.35], 6965:[564,519,1.35], 1992:[602,582,1.35], 5502:[566,458,1.35], 4075:[534,551,1.35], 1486:[600,560,1.35], 4248:[499,469,1.35], 3133:[560,494,1.35], 271:[560,494,1.35], 7996:[600,520,1.35], 8549:[507,533,1.35], 3385:[585,560,1.35], 8212:[496,520,1.35], 3154:[496,520,1.35] };   // face centre + zoom in the 1000px art
+const FACE_AT = { k6965b:[564,519,1.35], k929b:[516,455,1.35], k4507m:[560,589,1.35], k500:[573,533,1.35], k4946:[609,582,1.35], k2757:[612,590,1.35], k5842:[611,581,1.35], 757:[608,610,1.35], 929:[516,455,1.35], 67:[564,554,1.35], 1680:[559,536,1.35], 310:[560,589,1.35], 6965:[564,519,1.35], 1992:[602,582,1.35], 5502:[566,458,1.35], 4075:[534,551,1.35], 1486:[600,560,1.35], 4248:[499,469,1.35], 3133:[560,494,1.35], 271:[560,494,1.35], 7996:[600,520,1.35], 8549:[507,533,1.35], 3385:[585,560,1.35], 8212:[496,520,1.35], 3154:[496,520,1.35] };   // face centre + zoom in the 1000px art
 FACE_AT[7389] = [536, 627, 1.35];
 FACE_AT[872] = [515, 660, 1.35];
 FACE_AT[6785] = [551, 642, 1.35];
@@ -808,7 +935,7 @@ FACE_AT[3113] = [558, 634, 1.35];
 FACE_AT[3159] = [657, 676, 1.35];
 FACE_AT[3295] = [599, 600, 1.35];
 FACE_AT[3543] = [588, 526, 1.35];
-FACE_AT[5900] = [603, 655, 1.35];
+FACE_AT[5900] = [565, 440, 1.35];   // (its face: the thumbnail had showed his chest)
 FACE_AT[8482] = [592, 712, 1.35];
 FACE_AT[794] = [586, 635, 1.35];
 FACE_AT[1998] = [466, 547, 1.35];
@@ -986,14 +1113,54 @@ function collection(onPick, cur) {
     if (k && KINDS.includes(k)) kindView(k, {}); else home(); })();
 }
 // ---------- kits: any Nibble of a kind talks with its kind's kit (see kit.js). Kinds are added as their kits are checked.
-const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:6965, Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
+// (round the mouth, the twin's own face for all the kit's skin (two-tone gnome beards). Measured 28 Nov on the 109 gnomes of
+//  the sample: it took the scribbles off 550 and 2475 but cut a flat white wedge above the frown on 5 frowning gnomes, 89 -> 85,
+//  so it's off. Turn a kind on here to try it again)
+const TWIN_SKIN_KINDS = new Set();
+// closed-eye art per eye trait (faces/eyes/<kind>_<trait>/, made by tools/eyes_from_sheet.py from Gemini sheets); half: it has
+// its own half-closed picture (without one the eyes go straight from open to shut)
+// Gnome eye traits name the skin too ('Gnome Candy Pale', 'Gnome Candy Stone'); the eyes are drawn the same, so one sheet serves all skins.
+const eyeBase = e => String(e || '').replace(/^(Gnome .+?)\s+(Pale|Stone|Dark|Wood|Gold)\s*$/, '$1').trim();
+// skins: the skins it was checked on and looks right on, side by side with the open eyes (30 Nov review of every skin
+// there's a picture of). Other skins don't blink until they are checked: the image tool's shading and the lines round the
+// source Nibble's eyes show up as blotches, faint old lines or light rims on some skins. Sets held back (left out until
+// redrawn or cleaned): Bear Angry and Cock Suspicious (smeared fur and specks on every other skin), Bear Dollar Signs (a
+// ragged rim on the right eye), Bear Bruised (a light strip by the ear), Bear Sad (faint box lines), Wolf Bruised (a halo
+// round the bruise on white wolves), Wolf Eyelashes (drawn from a white wolf, its lids broke up on dark ones)
+// (worn over the eyes, so the closed-eye art would sit on the brim: a pilot hat's goggles and brim got lids pasted on them,
+//  on roosters and bears alike, 30 Nov. Glasses, goggles and masks are already off in blinks())
+const EYE_SET_COVER = /pilot hat/i;
+const EYE_HAT = /cap|hat|beanie|toque|bandage|visor|helmet/i;   // (something worn on the forehead: the lids then take their colour from beside the eyes, not above them)
+const EYE_SETS = { Ghost_Ghost_Angry:{ half:false, skins:['Blue', 'White', 'Yellow', 'Lime Green', 'Mime', 'Fire'] },
+  Wolf_Wolf_Heavy:{ half:true, skins:['Black', 'Roughed Up'] }, Wolf_Wolf_Hearts:{ half:true, skins:['Blue', 'Black', 'Roughed Up'] },
+  Wolf_Wolf_Dollar_Signs:{ half:true, skins:['Blue', 'Black', 'Albino'] }, Wolf_Wolf_Suspisious:{ half:true, skins:['Black', 'Blue', 'Gold', 'Roughed Up'] },
+  Bear_Bear_Suspicious:{ half:true, skins:['Light', 'Brown', 'Black', 'Albino'] }, Bear_Bear_Heavy:{ half:true, skins:['Brown', 'Black'] },
+  Bear_Bear_Big:{ half:true, skins:['Light', 'Brown', 'Black', 'Gold'] }, Bear_Bear_Hearts:{ half:true, skins:['Black', 'Light', 'Brown'] },
+  Bear_Bear_Sparkles:{ half:true, skins:['Brown', 'Light', 'Black', 'Albino'] }, Bear_Bear_Candy:{ half:true, skins:['Brown', 'Black', 'Albino'] },
+  Cock_Cock_Dollar_Signs:{ half:true, skins:['Brown', 'White', 'Black'] }, Cock_Cock_Heavy:{ half:true, skins:['Brown', 'Black'] },
+  // (7 Dec: GEAUX's second Gemini batch; only the skins whose closed eyes came out clean in the blink pictures. Off for now:
+  //  Bear Bruised, Wolf Bruised, Wolf Eyelashes, Cock Suspicious, Gecko Eyelashes, Raccoon Big, see the eye sheets list)
+  Bear_Bear_Angry:{ half:true, skins:['Black', 'Brown', 'Gold', 'Light'] }, Bear_Bear_Sad:{ half:true, skins:['Black', 'Brown', 'Light'] },
+  Bear_Bear_Dollar_Signs:{ half:true, skins:['Black', 'Brown', 'Gold', 'Light'] }, Cock_Cock_Sad:{ half:true, skins:['Black', 'Brown'] },
+  Cock_Cock_Hearts:{ half:true, skins:['Black', 'Brown', 'White'] }, Cock_Cock_Bruised:{ half:true, skins:['Black', 'Brown', 'White'] },
+  Gecko_Gecko_Hearts:{ half:true, skins:['Blue', 'Dark', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Big:{ half:true, skins:['Blue', 'Dark', 'Gold', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Dollar_Signs:{ half:true, skins:['Blue', 'Gold', 'Leopard', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Aqua:{ half:true, skins:['Blue', 'Dark', 'Pink', 'Teal'] },
+  Gecko_Gecko_Angry:{ half:true, skins:['Blue', 'Dark', 'Dragon', 'Gold', 'Leopard', 'Orange', 'Pink'] },
+  Gecko_Gecko_Bruised:{ half:true, skins:['Blue', 'Dark', 'Orange', 'Pink', 'Teal'] },
+  Gecko_Gecko_Suspicious:{ half:true, skins:['Blue', 'Dark', 'Leopard', 'Orange', 'Pink'] }, Gecko_Gecko_Heavy:{ half:true, skins:['Dark', 'Leopard', 'Teal'] } };
+const KIT_REF = { Wolf:271, Bear:1680, Cock:310, Gecko:'k6965b', Raccoon:1992, Ghost:757, Gnome:67, Beaver:929 };
+const KIT_GAPS = { Gecko:[[380, 705]] };
+const RIG_KINDS = new Set([]);   // kinds whose talking mouths are drawn fresh (rig.js) instead of copied from the kit   // where the background shows through inside a kind's outline (the gecko's tail and neck)
 const KIT_NO_BLINK = new Set();
 const KIT_SKIP = new Set();   // kind:skin pairs whose results aren't good enough yet
 const SPECIAL_SKINS = new Set(['Red', 'Wrestler', 'Plush', 'Seawoman', 'Werewolf', 'Mage', 'Alien', 'Human', 'Metal', 'Dissection', 'Slime', 'Dragon', 'Fire', 'Mummy']);
 // special skins whose whole group shares a pose: one kit each, with a moving body loop played behind the face
 const KIT_GROUP = { 'Ghost:Fire':{ ref:'k2757', loop:'ghostfire', frames:48, fps:12, drawnBlink:true }, 'Ghost:Slime':{ ref:'k5842', loop:'ghostslime', frames:48, fps:12, wideFace:true, skinThrough:true }, 'Ghost:Mummy':{ ref:'k4946' }, 'Gecko:Dragon':{ ref:'k500', noBlink:/big|eyelashes/i } };
 const groupOf = a => a && KIT_GROUP[a.Character + ':' + a.Skin];
-const kitFor = t => { const a = t && t.a; if (groupOf(a)) return groupOf(a).ref; if (a && a.Character === 'Beaver' && a.Mouth === 'Broken Tooth' && kitFor0(a)) return 'k929b';   // (its own chipped tooth in every mouth: tools/chip_tooth.py)
+const kitFor = t => { const a = t && t.a; if (groupOf(a)) return groupOf(a).ref; if (a && a.Character === 'Beaver' && a.Mouth === 'Broken Tooth' && kitFor0(a)) return 'k929b';
+  if (a && a.Character === 'Cock' && a.Mouth === 'Match' && kitFor0(a) && !self.__noMatchKit) return 'k4507m';   // (the match rooster's own beak: the plain kit beak read as a different, scraggly beak, GEAUX 30 Nov. Its sheets were redrawn without the match the same day (the first pair had the match in every beak, and with each Nibble's own match drawn back on top two showed))   // (its own chipped tooth in every mouth: tools/chip_tooth.py)
   return kitFor0(a); };
 const kitFor0 = a => { return a && !SPECIAL_SKINS.has(a.Skin) && !KIT_SKIP.has(a.Character + ':' + a.Skin) ? KIT_REF[a.Character] || null : null; };
 // eyes that don't blink: fire, lasers, X / knocked out, spirals, slot machines, glasses and anything worn over the eyes
@@ -1002,19 +1169,72 @@ const blinks = a => !NO_BLINK.test(String(a.Eyes || '')) && !/glasses|goggles|vi
 // A plain-mouthed Nibble of the same kind, skin and outfit (and accessory if one exists): what this Nibble looks like under
 // its own big mouth, for the talking mouths (kit.js). null when this Nibble's mouth is plain already or there's none.
 const PLAIN_MOUTH = ['Smile', 'Frown'];
+const COVERED_MOUTH = new Set([2471, 4635]);   // built-ins never picked automatically: #2471 holds a fan over its mouth; #4635's talking mouths are smeared (the art sweep, 22 Nov: to redraw)
+// (a frown too: every kit's reference smiles, and a frowning Nibble's own beak or muzzle line left a ghost next to the
+// talking mouth (GEAUX's sitcom cock). Its smiling twin stands in under the talking mouths; the rest face stays a frown.)
+// (a twin wearing something on or round its face that this Nibble doesn't: never. Its mask or goggles went onto this Nibble's
+//  cheek (23 Nov); a gnome's Dark Magic wisps came over its beard as purple blobs, as could the steam and lipstick kisses,
+//  28 Nov)
+const TWIN_SKIP_ACC = /mask|goggle|dark magic|steam|kisses/i;
 async function donorFor(id, a, B) {
-  if (PLAIN_MOUTH.includes(a.Mouth) || !TRAITS) return null;
+  if ((PLAIN_MOUTH.includes(a.Mouth) && a.Mouth !== 'Frown') || !TRAITS) return null;
+  const want = a.Mouth === 'Frown' ? ['Smile'] : PLAIN_MOUTH;
   const m = await TRAITS; if (!m) return null;
   const col = n => m.k.indexOf(n), val = (row, n) => { const j = col(n); return row[j] >= 0 ? m.v[j][row[j]] : undefined; };
+  const smileFirst = SMILE_FIRST_KINDS.has(a.Character) && !self.__oldTwin;
   let best = 0, bs = -1;
   m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin || val(row, 'Outfit') !== a.Outfit) return;
-    const mo = val(row, 'Mouth'); if (!PLAIN_MOUTH.includes(mo)) return;
-    const sc = (mo === 'Smile' ? 2 : 1) + (val(row, 'Accessory') === a.Accessory ? 4 : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > bs) { bs = sc; best = did; } });
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;   // (a twin in a mask or goggles that reach the cheeks: its mask was pasted on this Nibble's cheek (the nibble check, 23 Nov: an opera mask on a blue ghost))
+    const mo = val(row, 'Mouth'); if (!want.includes(mo)) return;
+    const sc = (mo === 'Smile' ? (smileFirst ? 8 : 2) : 1) + (val(row, 'Accessory') === a.Accessory ? (/mask|goggle|cloak/i.test(String(a.Accessory || '')) ? 16 : 4) : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > bs) { bs = sc; best = did; } });
+  // (a smiling twin first, whatever it wears on its head: its mouth is the kit's own, so its talking frames come out clean; a
+  //  frowning one's line has to be taken off first, and left thin doubled lines on pink and green ghosts (the nibble check, 24 Nov))
+  // (no twin in the same outfit (about 90 Nibbles): one of the same kind and skin in another outfit, its face only (the kit
+  //  engine takes nothing of it outside the mouth area). With none, the Nibble's own grin or open mouth stayed in front of
+  //  every talking mouth: the nibble check, 24 Nov)
+  let loose = false;
+  const bestM = best ? val(m.t[best - 1], 'Mouth') : null;
+  if (best && bestM !== 'Smile' && smileFirst && want.includes('Smile') && !/tongue|drool|awooga|open|surprised/i.test(String(a.Mouth || ''))) { let b2 = 0, s2 = -1; m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin || val(row, 'Mouth') !== 'Smile') return;
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
+    const sc = (val(row, 'Accessory') === a.Accessory ? 4 : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > s2) { s2 = sc; b2 = did; } });
+    if (b2 && !self.__frownTwin) { best = b2; loose = true; } }   // (a smiling one in other clothes over a frowning one in the same: its face only, and clean. Not for a mouth that reaches
+    // past the mouth area (a tongue, drool, a wide-open one): the face only leaves the rest of it, and a step at the chin)
+  if (!best) m.t.forEach((row, k) => { const did = k + 1; if (did === id || val(row, 'Character') !== a.Character || val(row, 'Skin') !== a.Skin) return;
+    if (TWIN_SKIP_ACC.test(String(val(row, 'Accessory') || '')) && val(row, 'Accessory') !== a.Accessory) return;
+    const mo = val(row, 'Mouth'); if (!want.includes(mo)) return;
+    const sc = (mo === 'Smile' ? (smileFirst ? 8 : 2) : 1) + (val(row, 'Accessory') === a.Accessory ? (/mask|goggle|cloak/i.test(String(a.Accessory || '')) ? 16 : 4) : 0) + (val(row, 'Eyes') === a.Eyes ? 1 : 0); if (sc > bs) { bs = sc; best = did; loose = true; } });
   if (!best) return null;
-  try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(best); await im.decode(); return B.cutOriginal(im).canvas; } catch (e) { return null; }
+  try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(best); await im.decode(); const c = B.cutOriginal(im, KIT_GAPS[a.Character]).canvas; c.loose = loose; return c; } catch (e) { return null; }
 }
+// kinds whose twin-faced Nibbles talk with the twin's own talking mouths in the mouth area (kit.js): measured on the 424
+// twin-faced Nibbles of the 654 check set, 25 Nov, with it on / off: ghosts 62/57, cocks 37/32, raccoons 42/41 pass; for
+// bears (55/60), beavers (38/44), wolves (31/33), geckos (47/49) and gnomes (49/50) it cut more boxes than it fixed
+const TRANSPLANT_KINDS = new Set(['Ghost', 'Cock', 'Raccoon']);
+// kinds whose twin is a smiling one first (index.html, donorFor), measured on the same 424, 25 Nov, smiling first / as before:
+// ghosts 62/60, cocks 37/34; beavers 44/47 and gnomes 50/51 do better as before (a frowning twin in the same hat), the rest even.
+// Geckos too: even then, but with the ink rule off for geckos (5f266b1) two happy geckos (190, 204) with a frowning twin got a
+// line under the jaw in the tongue frame, which a smiling twin doesn't give (full check 25 Nov)
+const SMILE_FIRST_KINDS = new Set(['Ghost', 'Cock', 'Gecko']);
+// kinds whose talking mouths get the last clean-up of leftover dark bits in the mouth area (kit.js), measured on all 654 with it
+// on / off, 25 Nov: wolves 68/65; ghosts 81/83, cocks 67/68, gnomes 73/74, bears 75/76 do better without, the rest even
+const POST_KINDS = new Set(['Wolf']);
+// (hang, kit.js: a drooling Nibble whose twin wears other clothes gives the twin's face only, and its drool stayed under every
+//  talking mouth. Its drool below the face is filled from its own picture: on the 41 such Nibbles (25 Nov) drool came off
+//  bears, wolves, beavers and geckos; on ghosts the fill left blue and pink blocks on their shaded faces, in gnome beards it
+//  left seams and drops, cocks had nothing to take, so those keep it for now. 28 Nov: hanging tongues too (AWOOGA, Tongue
+//  Out) and wide-open mouths, with each Nibble's own mouth colours learned; the tongue goes, on plaid or overalls it can
+//  leave a patch. An open gold wolf with a twin in other clothes (1228) had grey smears and its old mouth under every one)
+const HANG_KINDS = new Set(['Bear', 'Wolf', 'Beaver', 'Gecko', 'Raccoon']);
+// colours a kit's own picture wears near its jaw, never its skin (kit.js): the wolf kit's grey shirt (27 Nov)
+const KIT_CLOTHES = { 271:[[170, 170, 172]] };
+// (and two of kit.js's own rules off for one kind each, measured on the 566 non-ghosts with both off, 25 Nov: the collar rule
+// pasted cream bits of the kit's chin on wolves' plaid shirts (wolves 69/68 without), the ink rule left a gecko's twin's whisker
+// marks (geckos 82/81); gnomes need them both (73/69))
 // things in front of the mouth, kept whole on top of every talking mouth (kit.js)
-const FRONT_MOUTH = /mustache|straw|match|bubbles/i;   // (dark magic isn't: its still wisps are replaced by the moving ones)
+const FRONT_MOUTH = /mustache|straw|match/i;   // (dark magic isn't: its still wisps are replaced by the moving ones)
+// (a gum bubble isn't kept over the talking mouths any more: it hid every mouth, only its edges moved (GEAUX, 21 Nov: 'bubblegum
+// Nibbles' mouths all suck'). A bubble-gum Nibble talks with the gum out, on its plain-mouthed twin's face, and in a made video
+// rests on that face too (M17). Never picked at random either)
 const KIT_BUSY = {};
 window.__nf = { voicedTrack:(noLaugh, allIn) => { VM.noLaugh = !!noLaugh; const tk = VM.talk; if (allIn) VM.talk = null; const o = []; for (let t = 0; t < VM.dur; t += 0.05) { vmVoice(performance.now(), t); o.push(V.voiced ? 1 : 0); } VM.noLaugh = false; VM.talk = tk; return o; }, lookalikes:(feats, all) => { VM.people = feats.map(f => ({ feat:f, smp:[] })); VM.same = {}; VM.main = 0; VM.mine = null; return vmLookalikes(all !== false).then(() => VM.like); }, setEye:k => { S.forceEye = k; }, setMouth:k => { S.forceMouth = k; }, setPose:p => { S.forcePose = p; }, faceAt:id => FACE_AT[id], setShape:n => setShape(n),
   groupShot:async (ids, shape, gl, slots) => {   // (tests) one frame of a group layout
@@ -1040,17 +1260,35 @@ async function kitPrepare(id) {
     const a = t.a, kind = a.Character;
     kitSay(`Getting ${kind} #${id} ready…`, '', 20000);
     try {
-      const [B, K] = await Promise.all([import('./' + CODE + 'builder.js?v=' + ART_V), import('./' + CODE + 'kit.js?v=' + ART_V)]);
+      const [B, K] = await Promise.all([codeImport('builder.js'), codeImport('kit.js')]);
       const im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
-      const cut = B.cutOriginal(im), { art } = await fetchNibble(ref), donor = await donorFor(id, a, B);
-      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
-        donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) });
+      const cut = B.cutOriginal(im, KIT_GAPS[kind]), { art } = await fetchNibble(ref), donor = await donorFor(id, a, B);
+      // the kit's closed eyes are drawn for its own eyes only: a Nibble with other eyes (angry, hearts, a wolf's in a cap)
+      // got the kit's lids over its own eyes, which poked out round them, or over its cap's brim (GEAUX's phone run, 30 Nov).
+      // It blinks when its eyes are the kit's (closed-eye art for the other eyes is on the art list)
+      const refT = await traitsOf(+String(ref).replace(/\D/g, '')).catch(() => null), sameEyes = !!(refT && refT.a && eyeBase(refT.a.Eyes) === eyeBase(a.Eyes)) || !!self.__anyEyesBlink;
+      // closed-eye art made for this eye trait (tools/eyes_from_sheet.py): it blinks with that
+      let eyeAlt = null; const eyeKey = kind + '_' + eyeBase(a.Eyes).replace(/ /g, '_');
+      if (!sameEyes && blinks(a) && EYE_SETS[eyeKey] && (!EYE_SETS[eyeKey].skins || EYE_SETS[eyeKey].skins.includes(a.Skin)) && !EYE_SET_COVER.test(String(a.Accessory || ''))) { const dir = `faces/eyes/${eyeKey}/`, has3 = EYE_SETS[eyeKey].half;
+        try { const [e4, e3, fj] = await Promise.all([loadImg(dir + 'e4.webp?v=' + ART_V), has3 ? loadImg(dir + 'e3.webp?v=' + ART_V) : null, fetch(dir + 'face.json?v=' + ART_V).then(r => r.json())]); eyeAlt = { e3, e4, face:fj.face, flat:!!fj.flat, hat:EYE_HAT.test(String(a.Accessory || '')) }; } catch (e) { eyeAlt = null; } }
+      const hangOff = /drool|awooga|tongue|open/i.test(String(a.Mouth || '')) && HANG_KINDS.has(kind) && (!donor || !!donor.loose);
+      // drawn mouths for the kinds that have them (rig.js), when the face under the mouth is a plain one (its own, or its twin's)
+      let rig = null; if (RIG_KINDS.has(kind) && (a.Mouth === 'Smile' || donor) && !groupOf(a)) { const RG = await codeImport('rig.js'); if (RG.RIGS[kind]) rig = { def:RG.RIGS[kind], draw:RG.rigFrames }; }
+      const res = K.fromKit(cut.canvas, { base:art.base, mouths:art.mouths, eyes:art.eyes }, { blink:blinks(a) && (sameEyes || !!eyeAlt) && !KIT_NO_BLINK.has(kind) && !(groupOf(a) && groupOf(a).noBlink && groupOf(a).noBlink.test(String(a.Eyes || ''))), wideFace:!!(groupOf(a) && groupOf(a).wideFace), loopBody:!!(groupOf(a) && groupOf(a).loop),
+        donor, rig, transplant:TRANSPLANT_KINDS.has(kind), post:POST_KINDS.has(kind), collar:kind !== 'Wolf', ink:kind !== 'Gecko', clothes:KIT_CLOTHES[ref] || null, hang:hangOff, twinSkin:TWIN_SKIN_KINDS.has(kind) || (!!self.__twinSkin && kind === 'Gnome'), eyeAlt, eyeChain:/monocle|laser/i.test(String(a.Eyes || '')), dbg:window.__kdbg || null, gum:/bubble/i.test(String(a.Mouth || '')) && !!donor, front:/mustache/i.test(String(a.Mouth || '')) ? 'mustache' : /straw/i.test(String(a.Mouth || '')) ? 'stick' : /match/i.test(String(a.Mouth || '')) ? 'match' : FRONT_MOUTH.test(String(a.Mouth || '')) || (/bubble/i.test(String(a.Mouth || '')) && !donor) });   // (a gum bubble with no twin on hand: kept in front, as before)
+      // (a beaver's wide AH and L used to be swapped for its small open mouth on any outfit but the reference's, for scraps
+      // over collars and bows in GEAUX's sitcom (21 Nov). The kit engine keeps a Nibble's own clothes now: the all-Nibbles
+      // check on a beaver of every outfit found no scraps with them, and with the swap a beaver's mouth barely opened
+      // (its small open mouth is 1/7 of the AH: 'mumbling', 23 Nov). So every beaver opens wide)
       res.face = FACE_AT[ref];
       res.traits = B.findTraits(cut.canvas, res, kind, cut.bg, { halo:/halo/i.test(String(a.Accessory || '')), fire:/fire/i.test(String(a.Eyes || '')), laser:/laser/i.test(String(a.Eyes || '')) });
       const exp = await B.exportFiles(res, cut.canvas), files = {};
       const drop = () => { for (const c of [cut.canvas, ...(res.frames || []), ...(res.eyes || [])]) if (c && c.getContext) c.width = c.height = 0; };
       for (const k in exp.files) files[k] = URL.createObjectURL(exp.files[k]);
-      NIBBLES[id] = { bg:cut.bg, fullFace:true, files, layout:exp.layout, jiggle:exp.layout.jig, kit:ref };
+      NIBBLES[id] = { bg:cut.bg, fullFace:true, files, layout:exp.layout, jiggle:exp.layout.jig, kit:ref, twin:!!donor, twinLoose:!!(donor && donor.loose), hang:hangOff, eyeSet:eyeAlt ? eyeKey : null };
+      // (and with no twin on hand: the talking mouths are made without its own big mouth anyway (painted over as the
+      // reference's face), so its resting face is the shut one too, or its drool flashed between words: GEAUX's Office clip)
+      if (!rig && (donor || !PLAIN_MOUTH.includes(a.Mouth))) NIBBLES[id].twinRest = a.Mouth === 'Frown' ? 9 : 1;
       const grp = groupOf(a);
       if (grp && grp.loop) { files.hole = URL.createObjectURL(await new Promise(r => res.faceMask.toBlob(r, 'image/png')));
         NIBBLES[id].trait = { frames:grp.frames, fps:grp.fps, from:grp.loop, hole:true, skinThrough:!!grp.skinThrough, drawnBlink:!!grp.drawnBlink }; }
@@ -1228,7 +1466,7 @@ function fetchNibble(id) {
     if (art.laser && cfg.layout) art.mouths.forEach(c => c.getContext && c.getContext('2d').drawImage(art.laser.img, 0, 0, 1000, 1000));
     // traits that move on their own (fx.js): bees, coins, light rays, steam, propellers, spinning eyes, robot lights, beating hearts
     try {
-      const tr = /^\d+$/.test(String(id)) ? await traitsOf(+id) : null, FX = FXM || (FXM = await import('./' + CODE + 'fx.js?v=' + ART_V)), hand = FX.FX_HAND[id];
+      const tr = /^\d+$/.test(String(id)) ? await traitsOf(+id) : null, FX = FXM || (FXM = await codeImport('fx.js')), hand = FX.FX_HAND[id];
       if (FX.wantsFx(tr ? tr.a : {}, hand)) {
         const fx = FX.prepareFx(art.base, tr ? tr.a : {}, hand);
         if (fx.erase) {   // the moving pieces leave the still frames, so they never show twice
@@ -1248,12 +1486,13 @@ function fetchNibble(id) {
     if (art.laser) { pg.globalCompositeOperation = 'destination-out'; pg.drawImage(art.laser.img, 0, 0, 1000, 1000); pg.globalCompositeOperation = 'source-over'; }
     const colOpaque = x => { const d = pg.getImageData(x, 0, 1, 1000).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; };
     art.edgeL = colOpaque(1) > 40; art.edgeR = colOpaque(998) > 40;
-    if (art.laser) { art.laser.ext = laserExt(art.laser.img);
+    if (art.laser) { art.laser.ext = laserExt(art.laser.img, imgs[0]);
       // the body's edge columns without the beam in them (a beam row borrows the body pixel just above or below it)
       const ec = document.createElement('canvas'); ec.width = 4; ec.height = 1000; const eg = ec.getContext('2d');
       [0, 1, 998, 999].forEach((cx, k) => { const col = pg.getImageData(cx, 0, 1, 1000), d = col.data;
         for (let y = 0; y < 1000; y++) if (d[y * 4 + 3] < 200) { let a = y - 1; while (a >= 0 && d[a * 4 + 3] < 200) a--; let b = y + 1; while (b < 1000 && d[b * 4 + 3] < 200) b++;
-          const src = a >= 0 && (b >= 1000 || y - a <= b - y) ? a : b < 1000 ? b : -1; if (src >= 0 && Math.min(Math.abs(y - a), Math.abs(b - y)) < 140) for (let c = 0; c < 4; c++) d[y * 4 + c] = d[src * 4 + c]; }
+          const src = a >= 0 && b < 1000 && b - a < 280 ? (y - a <= b - y ? a : b) : -1; if (src >= 0)   // (only a beam across the body: a gap with body above AND below it. Open air above a shoulder was filled too, so a laser wolf on a wide screen got a slab up to the top of the frame, 8 Dec)
+          for (let c = 0; c < 4; c++) d[y * 4 + c] = d[src * 4 + c]; }
         eg.putImageData(col, k, 0); });
       art.edgeCols = ec; }
     let trait = null;
@@ -1326,7 +1565,7 @@ async function makeLandmarker(numFaces, conf = 0.5, mode = 'VIDEO', cpu = false)
   return lm;
 }
 // the video's face reader failed part way (a phone can take the graphics chip back mid-video): once, made again on the CPU
-async function vmLmiAgain(e) { VM.err = String(e); if (VM.lmiRetried) return false; VM.lmiRetried = true;
+async function vmLmiAgain(e) { VM.err = String(e); trk('faceReaderFailed', [String(e).slice(0, 150), !!VM.lmiRetried]); if (VM.lmiRetried) return false; VM.lmiRetried = true;
   try { VM.lmi && VM.lmi.close(); } catch (e2) {} VM.lmi = await makeLandmarker(6, 0.3, 'IMAGE', true); return true; }
 async function cameraOn() {
   $('camToggle').classList.add('busy');
@@ -1473,6 +1712,7 @@ function vmLaughAt(j) {
   return !!E.lau[Math.min(E.lau.length - 1, j)];
 }
 function vmVoice(now, t) {
+  V.t = t;   // (the moment, for lip sync)
   const T = VM.env.vt, n = T.e.length, k = Math.max(0, Math.min(n - 1, Math.round(t * 100))), e = T.e[k];
   let pk = 0; for (let j = Math.max(0, k - 12); j <= Math.min(n - 1, k + 12); j++) if (T.e[j] > pk) pk = T.e[j];
   const nv = VM.env.nov, j = Math.floor(t * 50);
@@ -1609,13 +1849,24 @@ function pickMouth(f, now) {
   // Making a video with the person's face clearly in view: their own lips say how open the mouth is and which shape,
   // frame by frame, like rotoscoping; the sound only says whether they're talking at all (traffic, a horn or music under
   // them doesn't hold the mouth open, and words get their real open-shut rhythm)
-  if ((VM.rendering || VM.previewing) && f.live && V.on && V.trusted) {
+  // (the clip's sound is known before it plays: the first frames of a made video, before the sound is hooked up, aren't
+  // left to the lips alone — a made video started on a wide AH with nobody talking)
+  const vidKnown = (VM.rendering || VM.previewing) && VM.env && VM.env.vt;
+  // Lip sync from the sound (Rhubarb): while someone talks, the speech itself says the shape (the words, not the loudness or
+  // a guess from the lips); outside their lines, a laugh, a noise: shut. Not in songs (it reads speech, not singing).
+  if (vidKnown && VM.cues && !VM.sing) {
+    const talking = V.on && V.trusted && V.inLine && (V.voiced || now - V.lastVoice < 150);
+    if (!talking) return f.live && f.press > 0.55 ? 1 : f.live && f.frown > 0.55 ? 9 : 0;
+    return vmCueAt(V.t) ?? 0;
+  }
+  if ((VM.rendering || VM.previewing) && f.live && ((V.on && V.trusted) || vidKnown)) {
     // talking: inside a line, and the lips are moving with a sound (a horn or a car over the words doesn't stop them; the
     // same sound with the lips shut doesn't open them)
     // (a voice now or a moment ago: lips moving with no voice (a head turning, a grin, chewing) or with only a laugh,
     // applause or a noise under them don't open the mouth)
-    const talking = V.inLine && (V.voiced || now - V.lastVoice < 150) && lip > 0.08;
-    if (!talking) return f.press > 0.55 ? 1 : round && f.round > 0.5 ? 6 : f.frown > 0.55 ? 9 : 0;
+    const talking = V.on && V.trusted && V.inLine && (V.voiced || now - V.lastVoice < 150) && lip > 0.08;
+    // not talking: shut (pressed or a frown show as such; a pucker read with no voice is a resting face or a laugh, not an OO)
+    if (!talking) return f.press > 0.55 ? 1 : f.frown > 0.55 ? 9 : 0;
     if (f.press > 0.55 || (f.lowIn > 0.4 && f.upIn > 0.4)) return 1;              // M B P
     if (f.lowIn > 0.45 && f.upIn < 0.35 && lip < 0.3) return 7;                   // F V
     if (lip < 0.1) return round ? 6 : 1;                                           // lips together between sounds
@@ -1928,9 +2179,12 @@ function unMagic(art) {
 }
 // laser eyes run off the edge of the picture: past that edge the beam carries on along its own line (each column of
 // the beam near the edge, copied outward and shifted by the beam's slope), so a tilted head never bends it toward the side
-function laserExt(img) {
+function laserExt(img, base) {
   const N = 1000, E = 900, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
   g.drawImage(img, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, out = [];
+  // (the beam carries on as the whole picture has it at the edge, its white core too: the laser layer alone is only part of it,
+  //  and the beam outside the picture showed a hole the backdrop's colour, 8 Dec. Its rows are still found on the laser layer)
+  if (base) g.drawImage(base, 0, 0, N, N);
   const rows = x => { let a = -1, b = -1, n = 0, sy = 0; for (let y = 0; y < N; y++) if (d[(y * N + x) * 4 + 3] > 40) { if (a < 0) a = y; b = y; n++; sy += y; } return n > 6 ? { a, b, c:sy / n } : null; };
   for (const side of [0, 1]) {
     const x0 = side ? N - 4 : 3, x1 = side ? N - 60 : 60, r0 = rows(x0), r1 = rows(x1); if (!r0 || !r1) continue;
@@ -1973,6 +2227,30 @@ const LOOP_C = [0, 0].map(() => { const c = document.createElement('canvas'); c.
 // the picture's last row, gap-free: each column takes its lowest solid pixel near the bottom (a drawn body often
 // thins out or has little gaps right at the edge, which would show as streaks when the row is stretched down)
 const STRIPS = new WeakMap();
+// A body cut off at the picture's side carries on past it as a shoulder that slopes away and down out of the frame: each column
+// further out is the body's own edge column moved a little further down. (It used to be the edge column stretched straight
+// out, which made a flat-topped slab beside a cloaked wolf on a wide screen, a black rectangle stuck to its side, 8 Dec.)
+// Only the body that runs down to the bottom is carried on, never an ear or a held thing that happens to touch the side.
+const SIDES = new WeakMap();
+function sideBody(img, sx, strip, stripX, w, right) {
+  let m = SIDES.get(img); if (!m) SIDES.set(img, m = new Map());
+  const key = sx + '|' + w; let c = m.get(key); if (c) return c;
+  if (m.size > 12) m.clear();
+  const t = document.createElement('canvas'); t.width = 1; t.height = 1000; const tg = t.getContext('2d', { willReadFrequently:true });
+  tg.drawImage(img, sx, 0, 1, 1000, 0, 0, 1, 1000);
+  const col = tg.getImageData(0, 0, 1, 1000).data; t.width = t.height = 0;
+  const sg = document.createElement('canvas'); sg.width = 1; sg.height = 1; const sgc = sg.getContext('2d', { willReadFrequently:true }); sgc.drawImage(strip, stripX, 0, 1, 1, 0, 0, 1, 1);
+  const sp = sgc.getImageData(0, 0, 1, 1).data;
+  let top = 999; while (top > 0 && col[(top - 1) * 4 + 3] > 40) top--;   // the run of body up from the bottom (gaps of a few pixels allowed)
+  for (let y = top - 1, gap = 0; y >= 0; y--) { if (col[y * 4 + 3] > 40) { top = y; gap = 0; } else if (++gap > 6) break; }
+  const H = 1300, drop = d => d * (self.__sideDrop || 0.15) + d * d * (self.__sideCurve || 0.0006);
+  c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H; const g = c.getContext('2d'), im = g.createImageData(c.width, H), o = im.data;
+  for (let d = 0; d < c.width; d++) { const cx = right ? d : c.width - 1 - d, dr = Math.round(drop(d));
+    for (let y = top + dr; y < H; y++) { const sy = y - dr, i = (y * c.width + cx) * 4;
+      if (sy < 1000) { const j = sy * 4; o[i] = col[j]; o[i + 1] = col[j + 1]; o[i + 2] = col[j + 2]; o[i + 3] = col[j + 3]; }
+      else { o[i] = sp[0]; o[i + 1] = sp[1]; o[i + 2] = sp[2]; o[i + 3] = sp[3]; } } }
+  g.putImageData(im, 0, 0); m.set(key, c); return c;
+}
 function bottomStrip(img) {
   let c = STRIPS.get(img); if (c) return c;
   const t = document.createElement('canvas'); t.width = 1000; t.height = 40; const tg = t.getContext('2d', { willReadFrequently:true });
@@ -2135,28 +2413,62 @@ function loopBlink(A) {
     return o; };
   return A._lb = { 3:make(true), 4:make(false) };
 }
+// the mouth frame drawn for mouth k. A Nibble with a big mouth of its own (drooling, a tongue out, a frown) talks with its
+// plain-mouthed twin's face under the talking mouths: in a made video its rest face is that twin's too (its shut mouth; a
+// frown its frown), so its own drool and tongue don't flash in and out between the words (GEAUX's sitcom, 21 Nov: the
+// drooling wolf and beaver). Everywhere else (the camera, a still) the rest face is its own.
+// (the built-in Nibbles with a big mouth of their own: their drawn talking mouths leave it out, so they rest on their shut
+// M/B/P mouth in a made video too. Found by the art sweep, 22 Nov: a tongue or drool flashing between words)
+const BUILTIN_SHUT_REST = new Set([1791, 7996, 5502, 8212, 3154, 4369, 1486]);
+// (the camera too, while it sees a face: between words a gold wolf's own wide-open mouth, a gecko's grin and a match cock's
+// own beak came back every time GEAUX paused, 30 Nov. With nobody in front of the camera the Nibble is its own picture)
+const shownMouth = k => { if (k !== 0 || !(VM.rendering || VM.previewing || (!self.__ownRestLive && S.tracking && S.face && S.face.seen))) return k; const N = NIBBLES[S.id]; return N && N.twinRest ? N.twinRest : BUILTIN_SHUT_REST.has(+S.id) ? 1 : k; };
 function drawLoopBody(t, x, y, size) {
   const tr = S.trait, fr = tr.frames[Math.floor(t / (1000 / tr.fps)) % tr.frames.length], [lc, fc] = LOOP_C, lg = lc.getContext('2d'), fg = fc.getContext('2d');
   // the body whole, then the face faded onto it through the mask (cutting a hole and filling it would let the background show at the soft edge)
   lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, 1000, 1000); lg.drawImage(fr, 0, 0, 1000, 1000);
   if (tr.skinThrough) {   // slime: just the face's drawing, on the body's own skin
     const L = loopFace(S.art, tr), [bx, by] = L.box, e = S.eye.cur;
-    fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, 1000, 1000); fg.drawImage(L.mouths[S.mouth.cur], bx, by);
+    fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, 1000, 1000); fg.drawImage(L.mouths[shownMouth(S.mouth.cur)], bx, by);
     if (e > 0 && L.eyes[e]) { fg.globalCompositeOperation = 'destination-out'; fg.drawImage(S.art.eyes[e], 0, 0, 1000, 1000); fg.globalCompositeOperation = 'source-over';
       fg.drawImage(L.eyes[e], bx, by); if (L.brows) fg.drawImage(L.brows, bx, by); }
     ctx.drawImage(lc, x, y, size, size); ctx.drawImage(fc, x, y, size, size);
-    const tg = S.mouth.cur === 0 && tongueOf(S.art.mouths[0], tr.holeImg); if (tg) { const k = size / 1000; ctx.drawImage(tg.c, x + tg.x * k, y + tg.y * k, tg.c.width * k, tg.c.height * k); }
+    const tg = shownMouth(S.mouth.cur) === 0 && tongueOf(S.art.mouths[0], tr.holeImg); if (tg) { const k = size / 1000; ctx.drawImage(tg.c, x + tg.x * k, y + tg.y * k, tg.c.width * k, tg.c.height * k); }
     return;
   }
-  fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, 1000, 1000); fg.drawImage(S.art.mouths[S.mouth.cur], 0, 0, 1000, 1000);
+  fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, 1000, 1000); fg.drawImage(S.art.mouths[shownMouth(S.mouth.cur)], 0, 0, 1000, 1000);
   const lb = tr.drawnBlink && (S.eye.cur === 3 || S.eye.cur === 4) && loopBlink(S.art);
   if (lb) fg.drawImage(lb[S.eye.cur], 0, 0, 1000, 1000);
   else if (S.eye.cur > 0 && S.art.eyes[S.eye.cur]) fg.drawImage(S.art.eyes[S.eye.cur], 0, 0, 1000, 1000);   // the blink goes in the same masked face, so it never spills past the flames
   fg.globalCompositeOperation = 'destination-in'; fg.drawImage(tr.holeImg, 0, 0, 1000, 1000); if (tr.innerImg) fg.drawImage(tr.innerImg, 0, 0, 1000, 1000);
   ctx.drawImage(lc, x, y, size, size); ctx.drawImage(fc, x, y, size, size);
+  // laser eyes on a moving body: the moving frames have no beam, so the picture's own beam is laid back over them (it was only
+  // the faint streaming light, and the solid beam carried on past the picture's edge from nowhere, 8 Dec)
+  if (S.art.laser) { const bs = beamSolid(S.art); if (bs) ctx.drawImage(bs, x, y, size, size); }
   // a tongue hanging out past the face reaches over the moving body (the face's outline would cut it off)
   // the resting face's tongue only (the other mouths keep just a stray end of it)
-  const tg = S.mouth.cur === 0 && tongueOf(S.art.mouths[0], tr.holeImg); if (tg) { const k = size / 1000; ctx.drawImage(tg.c, x + tg.x * k, y + tg.y * k, tg.c.width * k, tg.c.height * k); }
+  const tg = shownMouth(S.mouth.cur) === 0 && tongueOf(S.art.mouths[0], tr.holeImg); if (tg) { const k = size / 1000; ctx.drawImage(tg.c, x + tg.x * k, y + tg.y * k, tg.c.width * k, tg.c.height * k); }
+}
+// the beams as the picture draws them (white core, coloured rim), cut from the base: traced from the right edge inward along
+// the white core, a run at a time, until it reaches the eye (the run suddenly gets much taller) or ends; then the rim above and below
+function beamSolid(A) {
+  const L = A.laser; if (L.solid !== undefined) return L.solid;
+  const N = 1000, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
+  g.drawImage(A.base, 0, 0, N, N); const im = g.getImageData(0, 0, N, N), d = im.data, m = new Uint8Array(N * N);
+  const white = i => d[i * 4 + 3] > 150 && d[i * 4] > 225 && d[i * 4 + 1] > 225 && d[i * 4 + 2] > 215;
+  const rim = i => d[i * 4 + 3] > 60 && d[i * 4] > 220 && d[i * 4 + 1] > 190 && (d[i * 4 + 2] < 140 || d[i * 4 + 2] > 200);
+  const runs = (x, ok) => { const r = []; let st = -1; for (let y = 0; y <= N; y++) { const on = y < N && white(y * N + x) && ok(y); if (on && st < 0) st = y; else if (!on && st >= 0) { if (y - st >= 3) r.push([st, y - 1]); st = -1; } } return r; };
+  const [, by0, , by1] = L.box; let prev = runs(N - 1, y => y >= by0 && y <= by1), n = 0;
+  for (let x = N - 1; x >= 0 && prev.length; x--) {
+    const rs = x === N - 1 ? prev : runs(x, y => prev.some(r => y >= r[0] - 3 && y <= r[1] + 3)).filter(r => prev.some(p => r[1] - r[0] <= (p[1] - p[0]) * 1.4 + 8 && r[1] >= p[0] - 3 && r[0] <= p[1] + 3));
+    for (const [a, b] of rs) { for (let y = a; y <= b; y++) m[y * N + x] = 1; n += b - a + 1;
+      for (let y = a - 1; y >= Math.max(0, a - 18) && rim(y * N + x); y--) m[y * N + x] = 1;
+      for (let y = b + 1; y <= Math.min(N - 1, b + 18) && rim(y * N + x); y++) m[y * N + x] = 1; }
+    prev = rs;
+  }
+  if (n < 2000) { c.width = c.height = 0; return L.solid = null; }
+  for (let i = 0; i < N * N; i++) if (!m[i]) d[i * 4 + 3] = 0;
+  g.putImageData(im, 0, 0); return L.solid = c;
 }
 const TONGUES = new WeakMap();
 // the tongue's own pixels (pink, with its ink outline), cut to its box: { c, x, y } in the 1000px art, or null.
@@ -2242,7 +2554,7 @@ function drawNibble(t) {
   S.charAt = { x, y, size, W, H, b:A.bounds, o:A.outline, id:S.id };
   if (S.trait && S.trait.holeImg) drawLoopBody(t, x, y, size);   // a moving body (fire, slime) with the talking face set into it
   else if (NIBBLES[S.id].fullFace) {
-    ctx.drawImage(A.mouths[S.mouth.cur], x, y, size, size);   // hard cut between drawn faces, like hand-drawn animation
+    ctx.drawImage(A.mouths[shownMouth(S.mouth.cur)], x, y, size, size);   // hard cut between drawn faces, like hand-drawn animation
   } else ctx.drawImage(A.base, x, y, size, size);
   // the body continues below the frame edge (and past a cut-off side): stretched from the picture's own last rows. A moving body
   // (fire, slime) stretches its current frame, so the part below never stands still while the flames above it move
@@ -2252,8 +2564,8 @@ function drawNibble(t) {
   ctx.drawImage(strip, 0, 0, 1000, 1, x, y + size - lift, size, size * 0.3 + lift);
   const ec = A.edgeCols && ext === A.base ? A.edgeCols : null;   // a laser Nibble's sides are stretched without the beam
   const sw = Math.max(size * 0.5, x + size * 0.1), swR = Math.max(size * 0.5, W - x - size + size * 0.1);   // (as far as the frame's edge, and a little past it for a tilt)
-  if (A.edgeL && !solo) { ctx.drawImage(ec || ext, 0, 0, 2, 1000, x - sw + 1, y, sw, size); ctx.drawImage(strip, 0, 0, 2, 1, x - sw + 1, y + size - 1, sw, size*0.3); }
-  if (A.edgeR && !solo) { ctx.drawImage(ec || ext, ec ? 2 : 998, 0, 2, 1000, x + size - 1, y, swR, size); ctx.drawImage(strip, 998, 0, 2, 1, x + size - 1, y + size - 1, swR, size*0.3); }
+  if (A.edgeL && !solo) { const c = sideBody(ec || ext, ec ? 0 : 0, strip, 0, Math.ceil(sw * 1000 / size), false); ctx.drawImage(c, x - sw + 1, y, sw, c.height * size / 1000); }
+  if (A.edgeR && !solo) { const c = sideBody(ec || ext, ec ? 3 : 999, strip, 999, Math.ceil(swR * 1000 / size), true); ctx.drawImage(c, x + size - 1, y, swR, c.height * size / 1000); }
   if (A.laser && A.laser.ext) { const k = size / 1000; for (const e of A.laser.ext) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
 
   const cfg = NIBBLES[S.id], under = S.trait && S.trait.under, looped = S.trait && S.trait.holeImg;
@@ -2262,7 +2574,7 @@ function drawNibble(t) {
   else if (cfg.eyesAlways) ctx.drawImage(A.eyes[cfg.noBlink ? 0 : S.eye.cur], x, y, size, size);   // eyes made of fire don't blink
   else if (S.eye.cur === 2 && !hasLook(A, 2)) {}   // no drawn surprised eyes: its own eyes stay as they are (they used to be blown up, which looked swollen and smeared)
   else drawLayer(A.eyes, S.eye, t, FADE.eye, x, y, size);
-  if (A.over) ctx.drawImage(A.over[S.mouth.cur], x, y, size, size);
+  if (A.over) ctx.drawImage(A.over[shownMouth(S.mouth.cur)], x, y, size, size);
   if (!under && !looped) drawTrait(t, x, y, size, live ? f : null);
   drawFire(t, x, y, size);
   drawLaser(t, x, y, size);
@@ -2300,6 +2612,7 @@ function frame(now) {
   drawBackground();
   drawNibble(now);
   drawText();
+  drawLiveCaps(now);
   drawDebug();
   requestAnimationFrame(frame);
 }
@@ -2445,6 +2758,53 @@ function paintText(L, cx, cy) {
     }
     if (!TX.outline && !box) { ctx.shadowColor = 'rgba(22,22,22,.55)'; ctx.shadowBlur = fs * 0.12; ctx.shadowOffsetX = ctx.shadowOffsetY = fs * 0.04; }   // plain text still reads over any background
     ctx.fillStyle = TX.color; ctx.fillText(l, cx, y);
+  });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Live captions: what you say, written on screen as you say it (and so in recordings). The browser's own speech reader
+// does it (Safari's goes through Apple, Chrome's through Google; none in Firefox): the private one Nibble Clips uses
+// is too slow to keep up live on a phone. The words sit in the open space round the Nibble, never on it, in the
+// caption look of Nibble Clips (Frankys, white with an ink edge, the newest word gold), and clear after a pause.
+// ---------------------------------------------------------------------------
+const LC = { on:false, rec:null, text:'', at:0, fin:false };
+function liveCaps(on) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (on && !SR) { setStatus('x', 'Live captions don’t work in this browser. Try Safari or Chrome.', 'err', 4500); return; }
+  LC.on = on; $('capBtn').classList.toggle('on', on); $('capBtn').setAttribute('aria-pressed', on);
+  if (!on) { const r = LC.rec; LC.rec = null; LC.text = ''; try { r && r.abort(); } catch (e) {} return; }
+  const r = new SR(); LC.rec = r; r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+  r.onresult = e => { let fin = '', int = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else int += t; }
+    const t = (fin || int).trim(); if (!t) return; LC.text = t; LC.fin = !!fin && !int; LC.at = performance.now(); };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { liveCaps(false); setStatus('x', 'Captions need the microphone. Allow it for this page and try again.', 'err', 4500); } };
+  r.onend = () => { if (LC.on && LC.rec === r) try { r.start(); } catch (e) {} };   // (phones stop listening after a while: keep going)
+  try { r.start(); } catch (e) { liveCaps(false); }
+}
+function drawLiveCaps(now) {
+  if (!LC.on || !LC.text || now - LC.at > (LC.fin ? 2600 : 4000)) return;
+  const W = stage.width, H = stage.height, m = Math.min(W, H);
+  const words = LC.text.toUpperCase().split(/\s+/).filter(Boolean).slice(-5);   // the last few words: they follow along as you talk, big enough to read
+  // the open space round the Nibble: above its head first; not where the on-screen text is
+  let regions = []; try { regions = freeRegions() || []; } catch (e) {} const tr = TX.on && TX.rect;
+  if (tr) regions = regions.filter(([x0, y0, x1, y1]) => x1 <= tr[0] || x0 >= tr[0] + tr[2] || y1 <= tr[1] || y0 >= tr[1] + tr[3]);
+  const top = regions.find(r => r[0] === 0 && r[2] === W) || regions.reduce((a, r) => (r[2] - r[0]) * (r[3] - r[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? r : a, regions[0] || [0, 0, W, H * 0.25]);
+  const [rx0, ry0, rx1, ry1] = top, mg = m * 0.025, maxW = rx1 - rx0 - 2 * mg, maxH = ry1 - ry0 - 2 * mg;
+  ctx.save(); ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  let fs = m * 0.09, rows, sp;
+  for (let i = 0; i < 24; i++) {   // as big as fits, two lines at most
+    ctx.font = `400 ${fs}px Frankys, 'Lilita One', 'Arial Black', sans-serif`; sp = Math.max(ctx.measureText(' ').width, fs * 0.32); rows = [[]]; let rw = 0;
+    for (const w of words) { const wd = ctx.measureText(w).width; if (rw && rw + sp + wd > maxW) { rows.push([]); rw = 0; } rows[rows.length - 1].push([w, wd]); rw += (rw ? sp : 0) + wd; }
+    if ((rows.length <= 2 && rows.length * fs * 1.12 <= maxH) || fs < m * 0.035) break;
+    fs *= 0.9;
+  }
+  if (rows.length > 2) rows = rows.slice(-2);
+  const y0 = ry0 + mg + Math.max(0, (maxH - rows.length * fs * 1.12) / 2) * (ry0 === 0 ? 0.35 : 0.5);
+  rows.forEach((r, i) => {
+    let x = (rx0 + rx1) / 2 - (r.reduce((a, w) => a + w[1], 0) + sp * (r.length - 1)) / 2; const y = y0 + i * fs * 1.12;
+    r.forEach(([w, wd], j) => { const last = i === rows.length - 1 && j === r.length - 1 && !LC.fin;
+      ctx.lineWidth = fs * 0.2; ctx.strokeStyle = '#161616'; ctx.fillStyle = '#161616'; ctx.strokeText(w, x + fs * 0.05, y + fs * 0.06); ctx.fillText(w, x + fs * 0.05, y + fs * 0.06);
+      ctx.strokeText(w, x, y); ctx.fillStyle = last ? '#ffd23f' : '#ffffff'; ctx.fillText(w, x, y); x += wd + sp; });
   });
   ctx.restore();
 }
@@ -2729,13 +3089,15 @@ for (const [id, name] of PADS) {
   $('pads').appendChild(b);
 }
 function togglePop(btn, pop) {
-  const open = pop.hidden; ['musicPop', 'sfxPop'].forEach(p => { $(p).hidden = true; }); $('musicBtn').setAttribute('aria-expanded', 'false'); $('sfxBtn').setAttribute('aria-expanded', 'false');
+  const open = pop.hidden; ['musicPop', 'sfxPop', 'capPop'].forEach(p => { $(p).hidden = true; }); $('capInfo').setAttribute('aria-expanded', 'false'); $('musicBtn').setAttribute('aria-expanded', 'false'); $('sfxBtn').setAttribute('aria-expanded', 'false');
   $('sfxBtn').classList.remove('on');
-  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop.id === 'sfxPop') btn.classList.add('on'); wakeAudio(); PADS.forEach(([id]) => sound(id).catch(() => {})); }
+  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop.id === 'sfxPop') { btn.classList.add('on'); wakeAudio(); PADS.forEach(([id]) => sound(id).catch(() => {})); } }
 }
 $('musicBtn').onclick = () => { drawTracks(); togglePop($('musicBtn'), $('musicPop')); };
 $('sfxBtn').onclick = () => togglePop($('sfxBtn'), $('sfxPop'));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('sfxBtn').classList.remove('on'); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('capPop').hidden = true; $('capInfo').setAttribute('aria-expanded', 'false'); $('sfxBtn').classList.remove('on'); } });
+$('capInfo').onclick = () => togglePop($('capInfo'), $('capPop'));
+$('capBtn').onclick = () => liveCaps(!LC.on);
 // the recorder's sound: mic + music + sound board
 async function recordAudioTracks() {
   const mic = (await getMic()).filter(tr => tr.readyState === 'live');
@@ -2753,22 +3115,124 @@ async function recordAudioTracks() {
 // ---------------------------------------------------------------------------
 var VM = { cap:{ on:false, style:'pop', words:null, busy:false, err:null }, lm:null, url:null, dur:0, people:[], timeline:[], cast:{}, mirror:{}, main:0, bg:'Random', music:'', shape:null, flip:null, same:{}, text:'', textAt:'top', rendering:false, cancel:false }; window.__vm = VM;
 const vmBody = () => $('vmBody');
-function vmShow(title, html, info) { vmQuiet(); $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio');
+function vmShow(title, html, info) { vmQuiet(); if (APP === 'clips' && CL.on) { reelStop(); $('clipsDev').hidden = true; } $('vm').hidden = false; $('vmTitle').textContent = title; vmBody().innerHTML = html || ''; document.querySelector('.vm-card').classList.remove('timing', 'studio', 'home');
   // the how-to for this step lives behind the "i" button, not on the page
   const ib = $('vmInfo'); ib.hidden = !info; ib.onclick = () => { const old = $('vmTip'); if (old) { old.remove(); return; }
     const t = document.createElement('div'); t.className = 'vm-tip'; t.id = 'vmTip'; t.innerHTML = (typeof info === 'function' ? info() : info) + '<button class="vm-x" type="button" aria-label="Close">✕</button>';
     t.querySelector('.vm-x').onclick = () => t.remove(); ib.after(t); if ($('vmRepGo')) vmReportWire(); }; const old = $('vmTip'); if (old) old.remove(); }
 // closing the window silences it: the finished video loops with its sound, and hidden it would go on playing
 function vmQuiet() { document.querySelectorAll('#vm video, #vm audio').forEach(m => { try { m.pause(); } catch (e) {} }); }
-function vmHide() { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove(); }
+function vmHide(quiet) { vmQuiet(); $('vm').hidden = true; const cs = $('capSheet'); if (cs) cs.remove();
+  if (APP === 'clips' && !quiet) setTimeout(() => { if ($('vm').hidden) clipsHome(); }, 0); }   // (in Nibble Clips, closing the window goes back to its first screen)
+// Nibble Clips' first screen: a reel of Nibbled clips with their captions, and one button to add your own video.
+// (The filter's own Clips button opens this page.) Each clip's words and their times, in seconds from the clip's start.
+const REEL = [
+  { src:'reel/geaux_bonkd', who:'Bear #4248', sky:'#a1edfb', lines:[[[0.72, 'GUYS...']], [[2.15, 'HAVE'], [2.40, 'YOU'], [2.72, 'PLAYED'], [3.12, 'BONKD?', 1]]] },
+];
+const CL = { i:0, sound:false, cc:true, on:false, raf:0, fxT:0, fxKind:0, ac:null, vids:null };
+function clipsHome() {
+  vmHide(true); $('clipsDev').hidden = false; $('clNote').textContent = `Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.`;
+  reelStart();
+}
+function reelSrc(v, c) { v.src = c.src + (v.canPlayType('video/webm; codecs="vp9,opus"') ? '.webm' : '.mp4'); }
+// (the screen behind a clip takes the clip's own sky colour as the video shows it, read from its top corner: a written colour
+//  is a shade off after the video's compression, and the clip's edge showed as a line)
+function reelSky(v) { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(v, 4, 4, 8, 8, 0, 0, 1, 1);
+  const d = g.getImageData(0, 0, 1, 1).data; $('clScreen').style.background = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) {} }
+function reelStart() {
+  if (CL.on) return; CL.on = true; const A = $('clVidA'), B = $('clVidB'); CL.vids = [A, B];
+  for (const v of CL.vids) { v.muted = !CL.sound; v.playsInline = true; v.setAttribute('playsinline', ''); }
+  $('clScreen').style.background = REEL[CL.i].sky || '#000'; reelSrc(A, REEL[CL.i]); A.classList.add('on'); A.currentTime = 0; A.play().catch(() => {});
+  reelSrc(B, REEL[(CL.i + 1) % REEL.length]); B.load();
+  A.onended = B.onended = e => { if (e.target.classList.contains('on')) reelNext(); };
+  A.onplaying = B.onplaying = e => { if (e.target.classList.contains('on')) reelSky(e.target); };
+  cancelAnimationFrame(CL.raf); const tick = () => { reelDraw(); CL.raf = requestAnimationFrame(tick); }; CL.raf = requestAnimationFrame(tick);
+}
+function reelStop() { CL.on = false; cancelAnimationFrame(CL.raf); for (const v of CL.vids || []) try { v.pause(); } catch (e) {} $('clFx').style.display = 'none'; }
+// the cut between clips: a TV glitch, the rainbow test card with its beep, then (next cut) static with its hiss
+function reelNext() {
+  const [A, B] = CL.vids, cur = A.classList.contains('on') ? A : B, nxt = cur === A ? B : A;
+  CL.fxKind = (CL.fxKind + 1) % 2; CL.fxT = performance.now(); $('clFx').style.display = 'block'; glitchSound(CL.fxKind ? 'bars' : 'static', 0.5);
+  CL.i = (CL.i + 1) % REEL.length; nxt.currentTime = 0; nxt.muted = !CL.sound; setTimeout(() => { $('clScreen').style.background = REEL[CL.i].sky || '#000'; }, 250);
+  setTimeout(() => { if (!CL.on) return; cur.classList.remove('on'); nxt.classList.add('on'); nxt.play().catch(() => {});
+    reelSrc(cur, REEL[(CL.i + 1) % REEL.length]); if (REEL.length > 1) cur.load(); }, 250);
+}
+function reelDraw() {
+  const v = CL.vids.find(x => x.classList.contains('on')), c = REEL[CL.i], el = $('clCap');
+  // captions: the line being said, its words popping in as they're said (never over the Nibble: the top of the picture is sky)
+  let html = '';
+  if (CL.cc && v && c && $('clFx').style.display === 'none') { const t = v.currentTime;
+    const L = c.lines.filter(l => l[0][0] <= t + 0.02).pop(), nx = c.lines[c.lines.indexOf(L) + 1];
+    if (L && (!nx || t < nx[0][0]) && t < L[L.length - 1][0] + 1.6) CL.line = L, html = L.filter(w => w[0] <= t + 0.02).map(w => w[2] ? `<span><i>${w[1]}</i></span>` : `<span>${w[1]}</span>`).join(' '); }
+  if (el.dataset.h !== html) { // (only the new word pops: the ones already there stay put)
+    const old = el.dataset.h || ''; el.dataset.h = html;
+    if (html.startsWith(old) && old) { const tmp = document.createElement('div'); tmp.innerHTML = html; const add = [...tmp.children].slice(el.children.length); for (const a of add) el.append(' ', a); }
+    else { // a new line: sized once for all its words, as big as fits in the sky over the clip (never down onto the Nibble)
+      const L = CL.line || [], full = L.map(w => w[2] ? `<span><i>${w[1]}</i></span>` : `<span>${w[1]}</span>`).join(' ');
+      const room = $('clScreen').clientHeight * 0.24 - el.offsetTop; let fs = 28; el.style.visibility = 'hidden'; el.innerHTML = full; el.style.fontSize = fs + 'px';
+      while (fs > 14 && el.offsetHeight > room) { fs -= 2; el.style.fontSize = fs + 'px'; }
+      el.innerHTML = html; el.style.visibility = ''; } }
+  const fx = $('clFx'); if (fx.style.display === 'none') return;
+  const k = (performance.now() - CL.fxT) / 500; if (k >= 1) { fx.style.display = 'none'; return; }
+  fx.style.opacity = drawGlitch(fx, CL.fxKind ? 'bars' : 'static', k).toFixed(2);
+}
+// TV glitch cuts (the Look tab's Cut effect): at every cut from one person (or one layout) to the next, half a second
+// of the rainbow test card or static, with its beep or hiss in the video's sound; "both" takes turns
+function vmCutTimes() {
+  const T = VM.timeline || [], Sh = VM.tlShow || [], key = T.length + '/' + T.join('') + '/' + Sh.map(x => x ? x.show + (x.with ?? '') : '').join();
+  if (vmCutTimes.key === key) return vmCutTimes.c;
+  const c = []; for (let k = 1; k < T.length; k++) { const a = Sh[k - 1], b = Sh[k];
+    if (T[k] !== T[k - 1] || (a ? a.show + (a.with ?? '') : '') !== (b ? b.show + (b.with ?? '') : '')) { const t = k * 0.05; if (!c.length || t - c[c.length - 1] > 0.7) c.push(t); } }
+  vmCutTimes.key = key; vmCutTimes.c = c; return c;
+}
+const GLI = { pre:0.2, dur:0.45, cv:null, heard:-1 };
+function vmGlitchAt(t) {
+  if (!VM.glitch) return; const C = vmCutTimes(), i = C.findIndex(ct => t >= ct - GLI.pre && t < ct - GLI.pre + GLI.dur); if (i < 0) return;
+  const kind = VM.glitch === 'mix' ? (i % 2 ? 'static' : 'bars') : VM.glitch, k = (t - (C[i] - GLI.pre)) / GLI.dur;
+  if (!GLI.cv) { GLI.cv = document.createElement('canvas'); GLI.cv.width = 320; GLI.cv.height = 240; }
+  const a = drawGlitch(GLI.cv, kind, k); ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(GLI.cv, 0, 0, stage.width, stage.height); ctx.restore();
+  // its sound, once per cut: into the video being made (and out loud), or out loud in the preview while it plays
+  const play = VM.rendering ? VM.glDest : (VM.previewing && ED.v && !ED.v.paused) ? [AU.out] : null;
+  if (play && GLI.heard !== i + '/' + VM.glRun) { GLI.heard = i + '/' + VM.glRun; glitchSound(kind, Math.max(0.1, GLI.dur * (1 - k)), play); }
+}
+// TV glitches, drawn small and blown up (chunky like an old set): 'bars' the rainbow test card that rolls and tears,
+// 'static' snow with a dark band rolling through. k runs 0..1 over the effect.
+function drawGlitch(cv, kind, k) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  if (kind === 'bars') {
+    const C = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'], roll = (k * 3 * H) % H, tear = Math.sin(k * 40) * 14 * (1 - k);
+    for (let y = 0; y < H; y += 4) { const yy = (y + roll) % H, dx = Math.random() < 0.08 ? (Math.random() - 0.5) * 30 : tear * Math.sin(y / 9);
+      if (yy < H * 0.72) C.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * W / 7 + dx, y, W / 7 + 1, 4); });
+      else if (yy < H * 0.8) C.slice().reverse().forEach((c, i) => { g.fillStyle = i % 2 ? '#111' : c; g.fillRect(i * W / 7 + dx, y, W / 7 + 1, 4); });
+      else { g.fillStyle = ['#00214c', '#fff', '#32006a', '#131313'][Math.floor((W / 4 + dx) / (W / 4)) % 4] || '#131313'; g.fillRect(0, y, W, 4); for (let i = 0; i < 4; i++) { g.fillStyle = ['#00214c', '#fff', '#32006a', '#131313'][i]; g.fillRect(i * W / 4 + dx, y, W / 4 + 1, 4); } } }
+  } else {
+    const im = g.createImageData(W, H), d = im.data, band = ((k * 1.6) % 1) * H;
+    for (let y = 0; y < H; y++) { const dark = Math.abs(y - band) < H * 0.08 ? 0.45 : 1; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, v = Math.random() * 255 * dark; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } }
+    g.putImageData(im, 0, 0);
+  }
+  // fading in and out at the ends so the cut feels like a channel flick, not a wall
+  return Math.min(1, k * 8, (1 - k) * 6);
+}
+// their sounds: the test card's 1 kHz beep, static's hiss (white noise through a band filter). Only with sound on.
+function glitchSound(kind, dur, to) {
+  if (!CL.sound && !to) return; try {
+    const ac = to ? to[0].context : CL.ac || (CL.ac = audioCtx()), t = ac.currentTime, g = ac.createGain(); if (to) to.forEach(d => g.connect(d)); else g.connect(ac.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + dur - 0.08); g.gain.linearRampToValueAtTime(0, t + dur);
+    if (kind === 'bars') { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1000; o.connect(g); o.start(t); o.stop(t + dur); }
+    else { const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3500; f.Q.value = 0.6; s.buffer = b; s.connect(f); f.connect(g); s.start(t); }
+  } catch (e) {} }
+if (APP === 'clips') {
+  $('clMute').onclick = () => { CL.sound = !CL.sound; $('clMute').classList.toggle('on', CL.sound); $('clMute').setAttribute('aria-label', CL.sound ? 'Sound off' : 'Sound on');
+    for (const v of CL.vids || []) v.muted = !CL.sound; if (CL.sound) { try { CL.ac = CL.ac || audioCtx(); CL.ac.resume(); } catch (e) {} const v = (CL.vids || []).find(x => x.classList.contains('on')); if (v) v.play().catch(() => {}); } };
+  $('clCc').onchange = e => { CL.cc = e.target.checked; $('clCcT').classList.toggle('on', CL.cc); };
+  $('clFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; reelStop(); $('clipsDev').hidden = true; vmAnalyse(f, vmGrabAudio(f)); };   // (the sound starts here, during the tap)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const v of CL.vids || []) try { v.pause(); } catch (e) {} } else if (CL.on) { const v = (CL.vids || []).find(x => x.classList.contains('on')); if (v) v.play().catch(() => {}); } });
+}
 $('vidBtn').onclick = () => {
+  if (APP === 'clips') return clipsHome();
   if (S.recorder) { setStatus('x', 'Stop recording first.'); return; }
-  vmShow('Nibble a Video', `
-    <p>Add a video of up to 90 seconds. The filter finds everyone in it, you pick who becomes which Nibble,
-    and it makes a Nibbled copy with the original sound. Nothing is uploaded: it all happens on this ${IS_MOBILE ? 'phone' : 'computer'}.</p>
-    <label class="vm-go" style="display:block;text-align:center">Choose a video<input id="vmFile" type="file" accept="video/*" hidden></label>
-    <p class="note">Works best when faces look toward the camera.</p>`);
-  $('vmFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) vmAnalyse(f, vmGrabAudio(f)); };   // (the sound starts here, during the tap)
+  location.href = new URL(CODE + 'clips/', document.baseURI).href;
 };
 $('vmClose').onclick = () => { try { VM.pv && VM.pv.pause(); } catch (e) {} try { ED.v && ED.v.pause(); } catch (e) {} edPreviewOff(); if (VM.rendering) vmStop(true); VM.cancel = true; vmHide(); };
 
@@ -2991,12 +3455,16 @@ async function vmSoundKinds(b) {
       let top = 0, musical = false; for (const c of cats) { const nm = c.categoryName || c.displayName || ''; if (VOX.speech.test(nm) || VOX.sing.test(nm)) continue; if (c.score > top) { top = c.score; musical = /music|guitar|drum|piano|keyboard|bass|synth|instrument|orchestra|strum|bell|hip hop|rock|pop|jazz|soul|gospel|electronic|scratch/i.test(nm); } }
       const t0 = r.timestampMs != null ? r.timestampMs / 1000 : k * 0.975;
       const voice = v >= 0.3 || v >= top || (musical && v >= 0.011);
-      win.push({ t0, none:!voice, hard:!voice && !musical, ch:cats.reduce((m, c) => /^(Choir|A capella|Chant)$/.test(c.categoryName || c.displayName || '') ? Math.max(m, c.score) : m, 0) });   // (a voice weaker than a horn or traffic: the horn; ch: how much it sounds like a choir)
+      win.push({ t0, v, top, musical, none:!voice, hard:!voice && !musical, ch:cats.reduce((m, c) => /^(Choir|A capella|Chant)$/.test(c.categoryName || c.displayName || '') ? Math.max(m, c.score) : m, 0) });   // (a voice weaker than a horn or traffic: the horn; ch: how much it sounds like a choir)
       if (window.__soundDbg) window.__soundDbg.push([+t0.toFixed(2), +v.toFixed(3), cats.slice(0, 4).map(c => (c.categoryName || '').slice(0, 14) + ':' + c.score.toFixed(2)).join(' ')]);
     });
     win.forEach((w, k) => { w.t1 = k + 1 < win.length ? win[k + 1].t0 : w.t0 + 0.975; });
+    // (not a song: music with only a trace of voice under it is the show's theme, not someone singing or talking. A sitcom's
+    // opening music moved Kramer's mouth, GEAUX 21 Nov. In a song a faint voice under the band is the singer, as before)
+    if (sung / res.length < 0.3) win.forEach(w => { if (w.musical && w.v < 0.3 && w.v < w.top) { w.none = true; w.hard = false; } });
     // no voice: a stretch that's clearly something else (a car, a horn), or a second or more of music with no voice in it
-    win.forEach((w, k) => { if (w.none && (w.hard || (win[k - 1] && win[k - 1].none) || (win[k + 1] && win[k + 1].none))) for (let j = Math.floor(w.t0 * 50); j < Math.min(n, Math.ceil(w.t1 * 50)); j++) out[j] = 1; });
+    // (the last 0.4 s before a window with a voice stays open: the windows are a second long, and the first word can start inside)
+    win.forEach((w, k) => { if (w.none && (w.hard || (win[k - 1] && win[k - 1].none) || (win[k + 1] && win[k + 1].none))) { const end = win[k + 1] && !win[k + 1].none ? w.t1 - 0.4 : w.t1; for (let j = Math.floor(w.t0 * 50); j < Math.min(n, Math.ceil(end * 50)); j++) out[j] = 1; } });
     out.music = res.length ? sung / res.length : 0;   // how much of the clip is singing or music (a song: the crowd sings along)
     win.forEach(w => { for (let j = Math.floor(w.t0 * 50); j < Math.min(n, Math.ceil(w.t1 * 50)); j++) choir[j] = w.ch; }); out.choir = choir;
     return out;
@@ -3018,8 +3486,9 @@ let FACEID = null;
 function faceIdNet() {
   if (!FACEID) FACEID = (async () => {
     const fa = await import(`${FA_URL}/dist/face-api.esm.js`);
-    try { await fa.tf.setBackend('webgl'); } catch (e) {}
+    try { await fa.tf.setBackend('webgl'); } catch (e) {} try { trk('graphics', fa.tf.getBackend()); } catch (e) {}
     await fa.tf.ready(); await fa.nets.faceRecognitionNet.loadFromUri(`${FA_URL}/model`);
+    try { await fa.nets.ageGenderNet.loadFromUri(`${FA_URL}/model`); } catch (e) { console.warn('gender net', e); }   // (a woman gets a girl Nibble: 420 KB)
     return fa;
   })().catch(e => { console.warn('face id', e); FACEID = null; return null; });
   return FACEID;
@@ -3034,10 +3503,11 @@ const vmSeek1 = (v, t) => new Promise(res => {
   v.onseeked = () => { if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(fin); setTimeout(fin, 250); } else requestAnimationFrame(fin); };
   setTimeout(fin, 1500); v.currentTime = t;
 });
-const vmSeek = async (v, t) => { for (let k = 0; k < 5; k++) { await vmAwake(); const h = vmHiddenN; await vmSeek1(v, t); if (h === vmHiddenN && document.visibilityState === 'visible') return; } };
+const vmSeek = async (v, t) => { const t0 = performance.now(); for (let k = 0; k < 5; k++) { await vmAwake(); const h = vmHiddenN; await vmSeek1(v, t); if (h === vmHiddenN && document.visibilityState === 'visible') break; if (k) trk('reseek', +t.toFixed(2)); }
+  if (TRK.run) { const ms = performance.now() - t0; TRK.n.seek++; TRK.n.seekMs += Math.round(ms); if (ms > 1200) { TRK.n.slowSeek++; if (TRK.n.slowSeek <= 30) trk('slowSeek', [+t.toFixed(2), Math.round(ms)]); } } };
 // (the screen kept on while a video is read or made: a phone going to sleep stops it)
 let vmLock = null;
-async function vmKeepAwake(on) { try { if (on) { if (!vmLock && navigator.wakeLock) { vmLock = await navigator.wakeLock.request('screen'); vmLock.addEventListener('release', () => { vmLock = null; }); } } else if (vmLock) { await vmLock.release(); vmLock = null; } } catch (e) {} }
+async function vmKeepAwake(on) { if (on && !navigator.wakeLock) trk('wake', 'none'); try { if (on) { if (!vmLock && navigator.wakeLock) { vmLock = await navigator.wakeLock.request('screen'); trk('wake', 'on'); vmLock.addEventListener('release', () => { vmLock = null; trk('wake', 'released'); }); } } else if (vmLock) { await vmLock.release(); vmLock = null; } } catch (e) { trk('wake', 'refused ' + String(e && e.name)); } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (VM.busy || VM.rendering)) vmKeepAwake(true); });
 // The part of the clip in use: VM.off seconds in, VM.dur long (the quiet start and end trimmed off, or the 90 seconds
 // picked from a longer clip). Every video made from the clip gets a clock that starts at the part's start and stops at
@@ -3108,12 +3578,54 @@ function vmPart(v) {
   v.addEventListener('play', () => { if (cut() && !raf) raf = requestAnimationFrame(watch); });
   return v;
 }
-const vmProg = p => { const e = $('vmProg'); if (e) e.style.width = Math.max(0, Math.min(100, p)).toFixed(1) + '%'; };
-const vmMsg = s => { const e = $('vmMsg'); if (e) e.textContent = s; };
+// ---------------------------------------------------------------------------
+// The tracking device (the beta site only): a record of everything that happens while a video is read and made — each
+// step and how long it took, the bar and its messages, the page going to the background and back, the screen lock, slow
+// frame reads, warnings and errors, the phone and the clip (its size and kind, never the clip itself, faces or words),
+// what was found. Sent by itself when the reading ends (and when a video is made); kept on the phone as it goes, so a
+// run cut short by Safari reloading the page is sent the next time the page opens.
+const TRK = { on:!!CODE, ev:[], t0:0, run:null, sent:false, n:{ seek:0, slowSeek:0, seekMs:0, hide:0 } };
+const trk = (k, d) => { if (!TRK.on || !TRK.run) return; if (TRK.ev.length >= 1500) { if (TRK.ev.length === 1500) TRK.ev.push([Math.round(performance.now() - TRK.t0), 'cap']); return; }
+  TRK.ev.push(d === undefined ? [Math.round(performance.now() - TRK.t0), k] : [Math.round(performance.now() - TRK.t0), k, d]); };
+function trkSave() { if (!TRK.on || !TRK.run || !(VM.busy || VM.rendering)) return; try { localStorage.setItem('nfTrace', JSON.stringify(trkBody('unfinished'))); } catch (e) {} }
+function trkStart(file, v) {
+  if (!TRK.on) return; TRK.t0 = performance.now(); TRK.ev = []; TRK.sent = false; TRK.n = { seek:0, slowSeek:0, seekMs:0, hide:0 };
+  const nav = navigator, c = nav.connection || {};
+  TRK.run = { id:Math.random().toString(36).slice(2, 10), at:new Date().toISOString(), ua:nav.userAgent.slice(0, 200), cores:nav.hardwareConcurrency || null, mem:nav.deviceMemory || null,
+    screen:[screen.width, screen.height, devicePixelRatio], view:[innerWidth, innerHeight], net:c.effectiveType || null, wake:!!nav.wakeLock,
+    file:file ? { size:file.size, type:file.type || null } : null };
+  trk('start'); clearInterval(TRK.save); TRK.save = setInterval(trkSave, 4000); trkSave();
+}
+function trkBody(state) {
+  const r1 = x => Math.round(x * 10) / 10, P = VM.people || [];
+  return { kind:'trace', state, run:TRK.run, n:TRK.n, times:VM.times || null,
+    clip:{ dur:r1(VM.full || 0), part:[r1(VM.off || 0), r1(VM.dur || 0)], w:VM.vw, h:VM.vh },
+    found:{ people:P.map(p => ({ t0:r1(p.t0 || 0), t1:r1(p.t1 || 0), n:p.n || 0, lipOk:p.lipOk, off:!!p.off })), who:VM.whoDbg || null, crowd:VM.crowd ? VM.crowd.n : 0,
+      follow:VM.diag ? { mode:VM.diag.mode, looks:VM.diag.looks, miss:VM.diag.miss, fill:VM.diag.fill, rates:(VM.diag.rates || []).slice(0, 20) } : null,
+      voice:VM.voice ? { n:VM.voice.t.length, mem:VM.voiceMem || null } : null, voiceDbg:VM.voiceDbg ? { split:VM.voiceDbg.split, evict:VM.voiceDbg.evict, who:VM.voiceDbg.who, refs:VM.voiceDbg.refs } : null,
+      lines:(VM.lines || []).map(l => [r1(l.t0), r1(l.t1), l.who]), sound:{ from:VM.soundFrom || null, err:VM.soundErr || null, classifier:VM.env && VM.env.nov ? 'ok' : 'none' }, err:VM.err ? String(VM.err).slice(0, 300) : null },
+    ev:TRK.ev };
+}
+async function trkSend(state) {
+  if (!TRK.on || !TRK.run || TRK.sent) return; TRK.sent = state !== 'read'; trk('send', state);
+  try { const body = { page:'beta', version:ART_V, note:'[trace] ' + state, data:trkBody(state) };
+    let j = JSON.stringify(body); if (j.length > 90000) { body.data.ev = body.data.ev.slice(0, 700).concat([[0, 'cut']], body.data.ev.slice(-300)); j = JSON.stringify(body); }
+    const r = await sbFetch('/rest/v1/nf_reports', { method:'POST', headers:{ 'Content-Type':'application/json', Prefer:'return=minimal' }, body:j });
+    if (r.ok) { try { localStorage.removeItem('nfTrace'); } catch (e) {} } } catch (e) {}
+  if (state !== 'read') { clearInterval(TRK.save); TRK.run = null; } else TRK.ev = [];
+}
+if (TRK.on) {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') TRK.n.hide++; trk('vis', document.visibilityState); trkSave(); });
+  addEventListener('pagehide', () => { trk('pagehide'); trkSave(); }); addEventListener('pageshow', e => trk('pageshow', !!e.persisted));
+  addEventListener('error', e => trk('error', String(e.message || e).slice(0, 200))); addEventListener('unhandledrejection', e => trk('reject', String(e.reason && (e.reason.message || e.reason)).slice(0, 200)));
+  for (const k of ['warn', 'error']) { const o = console[k]; console[k] = (...a) => { try { const m0 = String(a[0]); if (!/^(INFO:|[WIE]\d{4} )/.test(m0)) trk(k, a.map(x => String(x && x.message || x)).join(' ').slice(0, 200)); } catch (e) {} return o.apply(console, a); }; }
+}
+const vmProg = p => { const e = $('vmProg'); if (e) e.style.width = Math.max(0, Math.min(100, p)).toFixed(1) + '%'; if (TRK.run) { const b = Math.floor(p / 5); if (b !== TRK.bar) { TRK.bar = b; trk('bar', Math.round(p)); } } };
+const vmMsg = s => { const e = $('vmMsg'); if (e && e.textContent !== s) trk('msg', s); if (e) e.textContent = s; };
 async function vmAnalyse(file, grab, want) {
   Object.assign(VM, { cap:{ on:false, style:'pop', words:null, busy:false, err:null }, soundFrom:null, lmiRetried:false, grabInfo:null, soundTrack:null, soundErr:null, cancel:false, flip:null, same:{}, lines:[], talk:null, crowd:null, cast:{}, group:null, sing:null, bgSet:false, hist:[], start:null, arts:{}, ps:{}, people:[], tab:'people', env:null, found:[], like:{} });
   vmShow('NIBBLING…', `<div class="vm-bar"><i id="vmProg"></i></div><p class="note" id="vmMsg">Getting ready…</p>`);
-  let v = null; VM.busy = true; vmKeepAwake(true); VM.times = {}; const T00 = performance.now(), mark = k => { VM.times[k] = Math.round((performance.now() - T00) / 100) / 10; };
+  trkStart(file); if (TRK.on) { const m = $('vmMsg'); if (m && !$('trkOn')) m.insertAdjacentHTML('afterend', '<p class="note" id="trkOn" style="opacity:.6;font-size:11px">● tracking on (debug site)</p>'); } let v = null; VM.busy = true; vmKeepAwake(true); VM.times = {}; const T00 = performance.now(), mark = k => { VM.times[k] = Math.round((performance.now() - T00) / 100) / 10; trk('step', [k, VM.times[k], { ...TRK.n }]); };
   try {
     if (VM.url) URL.revokeObjectURL(VM.url);
     VM.url = URL.createObjectURL(file);
@@ -3134,6 +3646,7 @@ async function vmAnalyse(file, grab, want) {
     VM.off = part[0]; VM.dur = part[1] - part[0]; VM.trimmed = VM.off > 0.05 || VM.dur < VM.full - 0.05; vmPart(v);
     const envP = b ? vmSoundOf(VM.trimmed ? vmSlice(b, part[0], part[1]) : b) : Promise.resolve(null); vmCut.prev = null; vmCut.hist = null; VM.cutT = []; VM.strip = [];
     const idP = faceIdNet(); vmVoiceNetLoad();   // (the voice model comes down meanwhile)
+    { const tok = VM.cuesTok = {}; VM.cues = null; VM.cuesP = b ? vmLipSync(VM.trimmed ? vmSlice(b, part[0], part[1]) : b).then(c => { if (VM.cuesTok === tok) VM.cues = c; return c; }) : null; }   // (lip sync: in a worker, meanwhile)
     VM.lmi = VM.lmi || await makeLandmarker(6, 0.3, 'IMAGE');
     vmProg(9); const fa = await idP;
     try { await v.play(); } catch (e) {} v.pause();
@@ -3146,7 +3659,7 @@ async function vmAnalyse(file, grab, want) {
     vmMsg('Working out who’s who…'); VM.env = await envP;
     const who = vmWho(scan, (VM.env && VM.env.nov && VM.env.nov.music) || 0);
     if (T) T.who = who;   // (tests: the faces behind each person)
-    if (fa) { try { fa.nets.faceRecognitionNet.dispose(); } catch (e) {} FACEID = null; }   // its memory back (phones need it for the Nibbles)
+    if (fa) { try { fa.nets.faceRecognitionNet.dispose(); } catch (e) {} try { fa.nets.ageGenderNet.dispose(); } catch (e) {} FACEID = null; }   // its memory back (phones need it for the Nibbles)
     const sig = p => p.tracks.map(tr => tr.faces[0].n + ':' + Math.round(tr.faces[0].cx * 100)).sort().join(',');
     VM.voice = T && T.voiceIn ? { ...T.voiceIn, gate:null, e:T.voiceIn.e.map(v => { const a = Float32Array.from(v); let n = 0; for (const q of a) n += q * q; n = Math.sqrt(n) || 1; for (let j = 0; j < a.length; j++) a[j] /= n; return a; }) } : null;   // (test: voices read beforehand)
     const saved = T && T.followIn && who.people.length && who.people.every(p => T.followIn[sig(p)]);
@@ -3174,12 +3687,13 @@ async function vmAnalyse(file, grab, want) {
     VM.like = {}; VM.mine = S.chosen && NIBBLES[S.id] ? +S.id : null;
     // (the bar's last tenth: Nibbles that look like them, each made ready from its kit, its news under the bar too)
     mark('voices'); if (!(T && T.noLike)) { vmMsg('Picking Nibbles that look like them…'); VM.looking = true; try { await Promise.race([vmLookalikes(true, p => vmProg(90 + p * 10)), new Promise(r => setTimeout(r, 25000))]); } catch (e) {} VM.looking = false; }
-    vmProg(100);
+    vmProg(100); mark('like');
+    try { await Promise.race([traitIndex(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}   // (the picks need every Nibble's mouth and kind: smiles first, never bubble gum)
     vmDefaults();
-    vmStudio();
+    vmStudio(); if (VM.times) VM.times.all = Math.round((performance.now() - T00) / 100) / 10; trkSend('read');
   } catch (e) {
-    console.warn('analyse', e);
-    vmShow('Nibble a Video', `<p>${e === 'long' ? 'That video is longer than 3 minutes. Trim it and try again.' : 'That video wouldn’t open here. Try another file (MP4 or MOV).'}</p>`);
+    console.warn('analyse', e); trk('failed', String(e && e.message || e).slice(0, 200)); setTimeout(() => trkSend('failed'), 0);
+    vmShow('Nibble Clips', `<p>${e === 'long' ? 'That video is longer than 3 minutes. Trim it and try again.' : 'That video wouldn’t open here. Try another file (MP4 or MOV).'}</p>`);
   } finally { if (v) v.remove(); if (VM.times) VM.times.all = Math.round((performance.now() - T00) / 100) / 10; VM.busy = false; if (!VM.rendering) vmKeepAwake(false); }
 }
 // (tests) the first look as plain data and back: faces once each (their numbers as plain lists), samples and tracks by id
@@ -3248,7 +3762,9 @@ async function vmScan(v, fa, prog) {
       }
       take({ res:VM.lmi.detect(fc), ox:0, oy:0, sw:fw, sh:fh });   // and the whole picture, for a face too big for any piece
     };
+    const tS = performance.now();
     try { pics(); } catch (e) { if (await vmLmiAgain(e)) { found.length = 0; try { pics(); } catch (e2) { VM.err = String(e2); } } }
+    if (TRK.run) { const ms = performance.now() - tS; TRK.n.scan = (TRK.n.scan || 0) + 1; TRK.n.scanMs = (TRK.n.scanMs || 0) + Math.round(ms); TRK.n.faces = (TRK.n.faces || 0) + found.length; if (ms > 2500 && (TRK.n.slowScan = (TRK.n.slowScan || 0) + 1) <= 20) trk('slowScan', [+t.toFixed(2), Math.round(ms), found.length]); }
     // which track each face carries on (the one it's nearest, in this shot, a picture or two ago)
     const open = cut ? [] : tracks.filter(tr => n - tr.last <= 2), used = new Set();
     for (const f of found.sort((a, b) => b.s - a.s)) {
@@ -3258,7 +3774,11 @@ async function vmScan(v, fa, prog) {
         const ang = Math.atan2((L[263].y - L[33].y) * fh, (L[263].x - L[33].x) * fw), s = f.sp * 1.1, cx = ex - Math.sin(ang) * s * 0.12, cy = ey + Math.cos(ang) * s * 0.12;
         dg.setTransform(1, 0, 0, 1, 0, 0); dg.fillStyle = '#808080'; dg.fillRect(0, 0, 150, 150);
         dg.setTransform(1, 0, 0, 1, 75, 75); dg.scale(150 / s, 150 / s); dg.rotate(-ang); dg.translate(-cx, -cy); dg.drawImage(fc, 0, 0); dg.setTransform(1, 0, 0, 1, 0, 0);
-        const d = await fa.nets.faceRecognitionNet.computeFaceDescriptor(dc); f.desc = d.length === 128 ? d : d[0];
+        const tR = performance.now(), d = await fa.nets.faceRecognitionNet.computeFaceDescriptor(dc); f.desc = d.length === 128 ? d : d[0];
+        if (TRK.run) { TRK.n.recog = (TRK.n.recog || 0) + 1; TRK.n.recogMs = (TRK.n.recogMs || 0) + Math.round(performance.now() - tR); }
+        if (fa.nets.ageGenderNet.isLoaded) {   // (the same lined-up face: woman 1 … man 0)
+          const tG = performance.now(), g = await fa.nets.ageGenderNet.predictAgeAndGender(dc); f.fem = g.gender === 'female' ? g.genderProbability : 1 - g.genderProbability;
+          if (TRK.run) TRK.n.genderMs = (TRK.n.genderMs || 0) + Math.round(performance.now() - tG); }
       } catch (e) { VM.err = String(e); }
       f.score = f.s * (1 - Math.min(1, Math.abs(((L[1].x - L[234].x) / ((L[454].x - L[234].x) || 1e-6)) - 0.5) * 2));
       f.mo = dist(L[13], L[14]) / (dist(L[10], L[152]) || 1e-6);   // how far apart the lips are (still lips: someone not talking)
@@ -3320,6 +3840,8 @@ function vmWho(scan, music) {
     p.t0 = p.faces[0].t; p.t1 = p.faces[p.faces.length - 1].t;
     const fs = p.faces.map(f => f.feat).filter(Boolean);
     p.feat = fs.length ? { skin:fs.reduce((a, x) => a + x.skin, 0) / fs.length, glass:fs.filter(x => x.glass).length > fs.length * 0.5, hat:fs.filter(x => x.hat).length > fs.length * 0.5 } : null;
+    // a woman or a man: the faces' own reading, the bigger faces counting more (null when it couldn't tell)
+    { const gs = p.faces.filter(f => f.fem != null); if (p.feat && gs.length) { const w = gs.reduce((a, f) => a + f.s, 0); p.feat.fem = +(gs.reduce((a, f) => a + f.fem * f.s, 0) / (w || 1)).toFixed(2); } }
   }
   // a picture of a face (a logo, a poster, a still on the screen): it never moves and its mouth never changes. Not someone
   const still = p => { if (p.faces.length < 4) return false; const r = k => { const v = p.faces.map(f => f[k]); return Math.max(...v) - Math.min(...v); }, ss = p.faces.map(f => f.s);
@@ -3353,7 +3875,7 @@ function vmWho(scan, music) {
   const cutaway = p => { if (p.faces.some(f => castN.has(f.n))) return false; const m = p.faces.map(f => f.mo || 0).sort((a, b) => a - b); return m[Math.floor(m.length * 0.9)] - m[Math.floor(m.length * 0.1)] < 0.02; };   // (lips that don't move: open or shut)
   const crowd = others.filter(p => !featured.includes(p) && p.faces.length >= 3 && p.faces.length * step >= 1.5 && !cutaway(p));
   // everyone else seen a while: offered on the People tab ('＋ Someone on screen'), with where their face was
-  const extra = others.filter(p => !featured.includes(p) && p.faces.length >= 3 && p.thumb).slice(0, 8);
+  const extra = others.filter(p => !featured.includes(p) && p.faces.length >= 3 && (p.thumb || (window.__T && window.__T.scanIn))).slice(0, 8);   // (tests reading a saved first look have no pictures of the faces)
   [main, ...featured].forEach(p => keepT.add(p.thumb)); crowd.slice(0, 8).forEach(p => keepT.add(p.thumb)); extra.forEach(p => keepT.add(p.thumb)); done();
   VM.found = extra.map(p => ({ feat:p.feat, thumb:p.thumb, t0:p.t0, t1:p.t1, faces:p.faces.map(f => ({ t:f.t, cx:f.cx, s:f.s, mo:f.mo || 0 })) }));
   // the crowd's mouths at each look: each face's lip gap against its own shut and its own widest, averaged over the
@@ -3505,7 +4027,11 @@ function vmCut(v) {
 // The voice prints: the WeSpeaker ResNet34-LM model (trained on VoxCeleb; CC BY 4.0; see models/voice/README.md),
 // its weights in 8 bits (6.7 MB), run here with TensorFlow.js (already in the page for faces). The sound is read once,
 // whole, and each second (every quarter second) gets its own 256 numbers from it.
-const VOICE_URL = (location.pathname.includes('/beta/') ? '../' : '') + 'models/voice/';
+// (tests: the face the camera rests on between words while it sees a face; 0 is the Nibble's own picture)
+window.__nf.liveRest = id => { const keep = [S.id, S.tracking, S.face && S.face.seen]; S.id = id; S.tracking = true; if (S.face) S.face.seen = true; const k = shownMouth(0); S.id = keep[0]; S.tracking = keep[1]; if (S.face) S.face.seen = keep[2]; return k; };
+window.__nf.restOf = id => { const N = NIBBLES[id]; return N && N.twinRest ? N.twinRest : BUILTIN_SHUT_REST.has(+id) ? 1 : 0; };   // (tests: the face a made video rests on)
+window.__nf.prepare = id => kitPrepare(id); window.__nf.thumb = (el, id) => nibThumb(el, id); window.__nf.artOf = (id, n) => artURL(id, n); window.__nf.layout = id => NIBBLES[id] && NIBBLES[id].layout; window.__nf.voiceNet = async () => { try { return !!(await vmVoiceNetLoad()); } catch (e) { return String(e && e.message || e); } };   // (tests: a kit Nibble and the voice net load as on a phone)
+const VOICE_URL = 'models/voice/';   // (fetch goes by <base>: the site's own folder on live and on the debug site alike)
 let VOICE_NET = null;
 function vmVoiceNetLoad() {
   return VOICE_NET = VOICE_NET || Promise.all([fetch(VOICE_URL + 'voice.json').then(r => r.json()), fetch(VOICE_URL + 'voice.bin').then(r => r.arrayBuffer())])
@@ -3536,6 +4062,45 @@ function vmFbank(x) {
   }
   return { F:out, n };
 }
+// Lip sync from the sound (Rhubarb Lip Sync, in a worker: beta/lipsync-worker.js): the mouth shape for each moment of the
+// speech, as [start, end, shape]. Started as soon as the part is known, so it runs while the faces are read. Its shapes
+// (Preston Blair's nine) map onto each Nibble's nine mouths. Null when it can't run (the old way then: lips and loudness).
+// (GEAUX's sitcom, 21 Nov: B, the commonest shape, as the teeth mouth made a wolf grimace through every word; and the OO
+// pucker is badly drawn on wolves, cocks and beavers. So B is the small open mouth, the teeth only on a long B (a held EE),
+// C the open mouth (the wide AH only when loud), and both rounded shapes the O.)
+const RHU_MOUTH = { X:0, A:1, B:2, C:2, D:3, E:5, F:5, G:7, H:8 };
+function vmLipSync(b) {
+  const T = window.__T; if (T && T.cuesIn) return Promise.resolve(T.cuesIn); if (T && T.noLipSync) return Promise.resolve(null);
+  return (async () => {
+    const t0 = performance.now(), oc = new OfflineAudioContext(1, Math.max(1, Math.ceil(b.duration * 16000)), 16000), src = oc.createBufferSource(); src.buffer = b; src.connect(oc.destination); src.start();
+    const x = (await oc.startRendering()).getChannelData(0), pcm = new Int16Array(x.length); for (let i = 0; i < x.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767)));
+    const w = new Worker(codeURL('lipsync-worker.js'), { type:'module' });
+    const r = await new Promise(res => { const to = setTimeout(() => res({ err:'timeout' }), Math.max(120, b.duration * 6) * 1000);   // (a phone that can't keep up: the old way)
+      w.onmessage = e => { clearTimeout(to); res(e.data); }; w.onerror = e => { clearTimeout(to); res({ err:'worker ' + (e.message || 'failed') }); };
+      w.postMessage({ base:new URL('.', document.baseURI).href, pcm:pcm.buffer }, [pcm.buffer]); });
+    w.terminate();   // (its memory back)
+    trk('lipsync', r.err ? ['failed', r.err, Math.round(performance.now() - t0)] : [r.cues.length + ' shapes', Math.round(performance.now() - t0)]);
+    if (r.err) { console.warn('lip sync', r.err); return null; }
+    if (T) T.cuesOut = r.cues; return r.cues;
+  })().catch(e => { console.warn('lip sync', e); return null; });
+}
+// the lip-sync shape at t (seconds into the part): a mouth index, or null without lip sync
+function vmCueAt(t) { const C = VM.cues; if (!C || !C.length) return null; let lo = 0, hi = C.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (C[m][0] <= t) lo = m; else hi = m - 1; }
+  const c = C[lo]; if (!(c[0] <= t && t < c[1])) return 0;
+  // (a B held 0.45 s or more was the teeth: in GEAUX's sitcom nearly every one was the laugh track, the opening music or a
+  // quiet stretch, and it showed as a full-teeth grin, 22% of the open mouths ('too much full teeth', 21 Nov). Now the
+  // small open mouth like any B: the laugh and music gates shut it where nobody talks)
+  // (the speech's own rhythm (23 Nov, the made-video score: mouths sat on the small open one for 60-77% of the talking and
+  // changed 4 times a second, the 'mumbling'; drawn speech changes 6-8): the dip between two syllables shuts the mouth, and
+  // a syllable's peak, against this speaker's own last half second, opens it wide, so a quiet voice moves as much as a loud one)
+  if ((c[2] === 'B' || c[2] === 'C') && V.dip) return 1;
+  const E = VM.env && VM.env.vt; let rel = 0;
+  if (E && V.level > 0) { const k = Math.round(t * 100), lv = j => Math.max(0, Math.min(1, ((E.e[j] || 0) - E.thr) / (E.loud - E.thr))); let pk = 0;
+    for (let j = Math.max(0, k - 50); j <= Math.min(E.e.length - 1, k + 50); j++) pk = Math.max(pk, lv(j)); rel = pk > 0 ? V.level / pk : 0; }
+  if (c[2] === 'C' && (V.level > 0.7 || rel >= 0.85)) return 3;   // a loud open vowel, or this speaker's syllable peak: the wide AH
+  if (c[2] === 'B' && c[1] - c[0] > 0.2 && rel >= 0.95) return 3;   // (a long B over a syllable's peak: lip sync unsure of a vowel)
+  return RHU_MOUTH[c[2]] ?? 0; }
 async function vmVoicePrints(b, tf, prog) {
   const net = await vmVoiceNetLoad(); if (!net || !tf) return null;
   const oc = new OfflineAudioContext(1, Math.max(1, Math.ceil(b.duration * 16000)), 16000), src = oc.createBufferSource(); src.buffer = b; src.connect(oc.destination); src.start();
@@ -3680,7 +4245,7 @@ function vmVoices(lines, raw, dt) {
       let best = null;
       for (let k = a; k < z; k++) { const w = lab[k]; if (w < 0 || w === l.who) continue; let e = k, n = 0, gap = 0;
         for (let j = k; j < z; j++) { if (lab[j] === w) { e = j; n++; gap = 0; } else if (lab[j] >= 0 || ++gap * dt > 0.5) break; }
-        if (n * dt >= 0.75 && (!best || n > best.n)) best = { w, s:k, e, n }; k = e; }
+        if (n * dt >= 0.4 && (!best || n > best.n)) best = { w, s:k, e, n }; k = e; }
       if (!best) continue;
       const s0 = best.s * dt, s1 = (best.e + 1) * dt;
       // (the stretch as a whole, heard together: clearly theirs, and clearly not the line's own speaker; where the line's own
@@ -3689,11 +4254,111 @@ function vmVoices(lines, raw, dt) {
         if (c < 2) return null; let nn = 0; for (const q of m) nn += q * q; nn = Math.sqrt(nn) || 1; for (let q = 0; q < m.length; q++) m[q] /= nn; return m; })();
       const dT = v ? vmVoiceD(v, refs[best.w]) : 9, dO = v && refs[l.who] ? vmVoiceD(v, refs[l.who]) : null;
       D.who.push([+s0.toFixed(2), +s1.toFixed(2), l.who, best.w, +dT.toFixed(2), dO == null ? null : +dO.toFixed(2)]);
-      if (dO == null ? dT > 0.6 : (dT > 0.7 || dO - dT < 0.2)) { for (let k = best.s; k <= best.e; k++) if (lab[k] === best.w) lab[k] = -1; i--; continue; }
+      if (dO == null ? dT > 0.6 : (dT > 0.75 || dO - dT < 0.2)) { for (let k = best.s; k <= best.e; k++) if (lab[k] === best.w) lab[k] = -1; i--; continue; }
       const parts = []; if (s0 - l.t0 >= 0.4) parts.push({ ...l, t1:s0 }); parts.push({ ...l, t0:parts.length ? s0 : l.t0, t1:l.t1 - s1 >= 0.4 ? s1 : l.t1, who:best.w }); if (l.t1 - s1 >= 0.4) parts.push({ ...l, t0:s1 });
       lines.splice(i, 1, ...parts); i--; }
   }
   for (let i = lines.length - 1; i > 0; i--) if (lines[i].who === lines[i - 1].who && lines[i].t0 - lines[i - 1].t1 < 2.5) { lines[i - 1].t1 = lines[i].t1; lines.splice(i, 1); }
+}
+// Who's talking, voices first (21 Nov). GEAUX's sitcom kept giving lines to the wrong person, and a test grouping the voices
+// with no faces at all put 97% of its talking with the right person. So: every voiced quarter second's voice print is
+// grouped (average link, stopping where the closest two groups are more than 0.7 apart: different people are 0.75 and
+// more, one person 0.2 to 0.6), groups under a second go to their nearest bigger one, laughs are left out. Each voice is
+// then named by the faces: the person whose lips move most while it's heard. Two voices on one person stay theirs when
+// they sound alike (one person, calm and shouting) or nobody else's lips go with the weaker; otherwise it's someone else. A voice nobody's
+// lips go with, heard 1.5 s or more: a face seen while it's heard that wasn't given a Nibble (someone with only short
+// shots or shots shared with others: GEAUX's Office clip missed Oscar, Jim and Michael; the waitress in his Sunny clip) is
+// given one now; else it's a voice off camera. Returns false when it can't run (no voice prints, fewer than two people, too
+// little talking): the lips-first way then, as before.
+function vmFoundPerson(F) {
+  const m = F.faces.map(f => f.mo).sort((a, b) => a - b), lo = m[Math.floor(m.length * 0.1)] || 0, hi = Math.max(lo + 0.02, m[Math.floor(m.length * 0.9)] || 0.05);
+  const smp = F.faces.map(f => ({ t:f.t, open:clamp((f.mo - lo) / (hi - lo), 0, 1), jaw:clamp((f.mo - lo) / (hi - lo), 0, 1), wide:0, round:0, smile:0, press:0, frown:0, fv:0, lowIn:0, upIn:0, blink:0, bu:0, brow:0, browUp:0, eyeWide:0, roll:0, yaw:0, pitch:0, mo:f.mo, cx:f.cx, s:f.s, edge:false }));
+  // (seen only every few tenths of a second: each reading stands for the moment around it)
+  const step = VM.whoStep || 0.5, fill = []; for (const x of smp) for (let d = -step / 2; d < step / 2; d += 0.1) fill.push({ ...x, t:+(x.t + d).toFixed(2) });
+  F.used = true;
+  return { feat:F.feat, smp:fill.sort((a, b) => a.t - b.t), thumb:F.thumb, t0:F.t0, t1:F.t1, n:F.faces.length, lipOk:false, added:true };
+}
+function vmDiarize(raw, dt, activity, laughy) {
+  const V = VM.voice, P = VM.people; VM.diarFace = []; VM.diarClear = null; if (!V || !V.e || V.e.length < 8) return false;
+  const real = P.map((p, i) => i).filter(i => !P[i].off); if (real.length < 2) return false;
+  if (V.gate == null) { const r = V.rms.slice().sort((a, b) => a - b); V.gate = Math.max(0.003, Math.min(r[Math.floor(r.length * 0.15)] * 2.5, r[Math.floor(r.length * 0.9)] * 0.05)); }
+  const pts = []; for (let k = 0; k < V.t.length; k++) { const t = V.t[k]; if (V.rms[k] < V.gate || vmVoiced(t) < 0.2 || laughy(t)) continue;
+    const j = Math.min(raw.length - 1, Math.round(t / dt)); if (!raw[j] || !raw[j].speech) continue; pts.push(k); }
+  const n = pts.length; if (n < 8) return false;
+  const dot = (a, b) => { let s = 0; for (let q = 0; q < a.length; q++) s += a[q] * b[q]; return s; };
+  // average link, until the closest two groups are more than 0.7 apart
+  const G = pts.map((_, a) => [a]), GD = []; for (let a = 0; a < n; a++) { GD.push(new Float32Array(n)); for (let b = 0; b < n; b++) GD[a][b] = a === b ? 0 : 1 - dot(V.e[pts[a]], V.e[pts[b]]); }
+  const alive = new Array(n).fill(true); let groups = n;
+  while (groups > 1) { let ba = -1, bb = -1, bd = 9;
+    for (let a = 0; a < n; a++) { if (!alive[a]) continue; for (let b = a + 1; b < n; b++) if (alive[b] && GD[a][b] < bd) { bd = GD[a][b]; ba = a; bb = b; } }
+    if (bd > 0.7) break;
+    const na = G[ba].length, nb = G[bb].length;
+    for (let c = 0; c < n; c++) if (alive[c] && c !== ba && c !== bb) { GD[ba][c] = GD[c][ba] = (GD[ba][c] * na + GD[bb][c] * nb) / (na + nb); }
+    G[ba] = G[ba].concat(G[bb]); G[bb] = null; alive[bb] = false; groups--; }
+  // groups of a second or more are voices; the rest go to their nearest voice
+  const voices = []; for (let a = 0; a < n; a++) if (alive[a] && G[a].length >= 4) voices.push(G[a]);
+  if (!voices.length) return false;
+  let K = voices.length, lab = new Int16Array(n).fill(-1); voices.forEach((g, c) => { for (const m of g) lab[m] = c; });
+  const cent = () => { const C = []; for (let c = 0; c < K; c++) { const m = new Float32Array(V.e[0].length); for (let a = 0; a < n; a++) if (lab[a] === c) { const e = V.e[pts[a]]; for (let q = 0; q < m.length; q++) m[q] += e[q]; }
+    let nn = 0; for (const x of m) nn += x * x; nn = Math.sqrt(nn) || 1; for (let q = 0; q < m.length; q++) m[q] /= nn; C.push(m); } return C; };
+  let C = cent(); const dist = new Float32Array(n);
+  for (let it = 0; it < 5; it++) { for (let a = 0; a < n; a++) { let b = 0, bd = 9; for (let c = 0; c < K; c++) { const d = 1 - dot(V.e[pts[a]], C[c]); if (d < bd) { bd = d; b = c; } } lab[a] = b; dist[a] = bd; } C = cent(); }
+  // (a short line in another voice inside someone's talking, a 'For real?': three or more voiced quarter seconds in a row,
+  // each 0.65 or more from its group's voice, are a voice of their own)
+  { let made = false; for (let a = 0; a < n; ) { if (dist[a] < 0.65) { a++; continue; } let z = a; while (z + 1 < n && dist[z + 1] >= 0.65 && pts[z + 1] - pts[z] <= 2) z++;
+      if (z - a + 1 >= 3) { for (let q = a; q <= z; q++) lab[q] = K; K++; made = true; } a = z + 1; }
+    if (made) { C = cent(); for (let a = 0; a < n; a++) { let b = 0, bd = 9; for (let c = 0; c < K; c++) { const d = 1 - dot(V.e[pts[a]], C[c]); if (d < bd) { bd = d; b = c; } } dist[a] = bd; if (bd < 1 - dot(V.e[pts[a]], C[lab[a]]) - 0.05) lab[a] = b; } C = cent(); } }
+  const cd = (a, b) => 1 - dot(C[a], C[b]);
+  // each voice and each person: how much their lips move while it's heard (relative to their own busiest; unseen counts 0)
+  const S = []; for (let c = 0; c < K; c++) { const row = P.map(() => 0); let m = 0;
+    for (let a = 0; a < n; a++) { if (lab[a] !== c || dist[a] > 0.75) continue; m++; const t = V.t[pts[a]]; real.forEach(i => { const ac = activity(P[i], t); if (ac >= 0) row[i] += ac / P[i].busy; }); }
+    S.push({ row:row.map(x => m ? x / m : 0), m }); }
+  const name = new Array(K).fill(-1), ban = Array.from({ length:K }, () => new Set());
+  for (let round = 0; round < 3; round++) {
+    for (let c = 0; c < K; c++) { if (name[c] >= 0) continue; let bi = -1, bs = 0.15; for (const i of real) if (!ban[c].has(i) && S[c].row[i] >= bs) { bs = S[c].row[i]; bi = i; } name[c] = bi; }
+    // two voices on one person that sound nothing alike: the weaker match is someone else
+    let moved = false;
+    for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) { if (name[a] < 0 || name[a] !== name[b] || cd(a, b) < 0.75) continue;
+      // (the weaker is the one with less behind it: how well the lips go with it times how much of it there is. A short
+      // stretch where the next person starts over the cut beat the speaker's whole voice on lips alone and took it: GEAUX's
+      // Frank clip, 22 Nov, gave Frank's lines to Dee)
+      const i = name[a], w = S[a].row[i] * S[a].m < S[b].row[i] * S[b].m ? a : b; if (!real.some(j => j !== i && !ban[w].has(j) && S[w].row[j] >= Math.max(0.12, 0.6 * S[w].row[i]))) continue;   // (nobody else's lips go with it nearly as well: still theirs)
+      ban[w].add(i); name[w] = -1; moved = true; }
+    if (!moved) break; }
+  // a voice left over (1.5 s or more): a face seen while it's heard that has no Nibble yet, else a voice off camera
+  // (a voice that sounds like one already named, under 0.75 apart: one person in a different mood or room)
+  const near = c => { let bc = -1, bd = 0.75; for (let o = 0; o < K; o++) if (o !== c && name[o] >= 0 && !P[name[o]].off && !ban[c].has(name[o]) && cd(c, o) < bd) { bd = cd(c, o); bc = o; } return bc >= 0 ? name[bc] : -1; };
+  let off = P.findIndex(q => q.off); const F = (VM.found || []), step = VM.whoStep || 0.5, added = [];
+  for (let c = 0; c < K; c++) { if (name[c] >= 0 || S[c].m * 0.25 < 1.5) continue;
+    // (on screen for half of it or more; of those, the one whose lips move most while it's heard, closer faces first: in a
+    // shot of several, the one talking. Its lips are read only every half second or so here, so roughly)
+    let bf = -1, bp = 0; F.forEach((f, fi) => { if (f.used) return; let on = 0, m = 0; const ts = [];
+      for (let a = 0; a < n; a++) { if (lab[a] !== c || dist[a] > 0.75) continue; m++; const t = V.t[pts[a]]; ts.push(t); if (f.faces.some(x => Math.abs(x.t - t) <= step * 0.75 && x.s >= 0.06)) on++; }
+      if (!m || on / m < 0.5) return;
+      const mo = f.faces.map(x => x.mo).sort((x, y) => x - y), rng = Math.max(0.02, (mo[Math.floor(mo.length * 0.9)] || 0) - (mo[Math.floor(mo.length * 0.1)] || 0));
+      const L = f.faces.filter(x => x.t >= ts[0] - 0.4 && x.t <= ts[ts.length - 1] + 0.4); let mv = 0; for (let q = 1; q < L.length; q++) mv += Math.abs(L[q].mo - L[q - 1].mo); mv = L.length > 1 ? mv / (L.length - 1) / rng : 0;
+      const sz = L.length ? L.reduce((x, y) => x + y.s, 0) / L.length : 0, sc = (on / m) * (0.3 + Math.min(1, mv)) * Math.min(1.5, sz / 0.2);
+      (VM.diarFace = VM.diarFace || []).push([c, fi, +(on / m).toFixed(2), +mv.toFixed(2), +sz.toFixed(2), +sc.toFixed(2)]);
+      if (sc > bp) { bp = sc; bf = fi; } });
+    if (bf >= 0 && bp >= 0.5) { const p = vmFoundPerson(F[bf]); p.busy = 0.6; P.push(p); name[c] = P.length - 1; added.push([c, bf, +bp.toFixed(2)]); continue; }
+    if (near(c) >= 0) { name[c] = near(c); continue; }
+    if (off < 0) { P.push({ smp:[], thumb:null, off:true, t0:0, t1:VM.dur, n:0 }); off = P.length - 1; } name[c] = off; }
+  for (let c = 0; c < K; c++) if (name[c] < 0) name[c] = near(c);
+  VM.diarDbg = { K, n, name, added, faces:VM.diarFace || [], pd:Array.from({ length:n }, (_, a) => [V.t[pts[a]], +dist[a].toFixed(2), lab[a]]), S:S.map(s => [s.m, s.row.map(x => +x.toFixed(2))]), F:F.map(f => [+f.t0.toFixed(1), +f.t1.toFixed(1), f.faces.length, +Math.max(...f.faces.map(x => x.s)).toFixed(2), !!f.used, +(f.faces.reduce((a, x) => a + x.cx, 0) / f.faces.length).toFixed(2)]), V:Array.from({ length:K }, (_, c) => { const ts = []; for (let a = 0; a < n; a++) if (lab[a] === c) ts.push(V.t[pts[a]]); return [ts[0], ts[ts.length - 1]]; }) };
+  // every moment of talking: the voice heard there (the nearest voiced quarter second within 0.3 s), where it's known
+  const lk = new Int16Array(V.t.length).fill(-1); for (let a = 0; a < n; a++) if (dist[a] <= 0.75 && name[lab[a]] >= 0) lk[pts[a]] = name[lab[a]];
+  // (where the voice only roughly matches its voice (0.5 or more off: a voice print covers a whole second, and two people
+  // speaking within it match neither well) and someone else's lips are clearly talking while the named one's are still:
+  // theirs. A 'For real?' too short to be a voice of its own, a voice imitating another)
+  let lipped = 0; for (let a = 0; a < n; a++) { if (dist[a] < 0.5) continue; const t = V.t[pts[a]], w = lk[pts[a]], rw = w >= 0 && !P[w].off ? Math.max(0, activity(P[w], t)) / P[w].busy : 0;
+    let bo = -1, br = 0.5; for (const i of real) { if (i === w) continue; const ac = activity(P[i], t); if (ac >= 0 && ac / P[i].busy >= br) { br = ac / P[i].busy; bo = i; } }
+    if (bo >= 0 && rw < 0.25) { lk[pts[a]] = bo; lipped++; } }
+  let changed = 0; raw.forEach((r, j) => { if (!r.speech) return; const t = j * dt; let best = -1, bd = 0.3;
+    for (let k = Math.max(0, Math.floor((t - 0.8) / 0.25)); k < Math.min(V.t.length, Math.ceil((t + 0.3) / 0.25) + 1); k++) { if (lk[k] < 0) continue; const d = Math.abs(V.t[k] - t); if (d < bd) { bd = d; best = lk[k]; } }
+    if (best >= 0) { if (r.who !== best) changed++; r.who = best; r.off = false; } });
+  VM.diarDbg.changed = changed; VM.diarDbg.lipped = lipped;
+  VM.diarClear = []; for (let a = 0; a < n; a++) if (dist[a] < 0.5 && name[lab[a]] >= 0) VM.diarClear.push(V.t[pts[a]]);
+  return true;
 }
 function vmTimeline() {
   const P = VM.people, dt = 0.05, n = Math.ceil(VM.dur / dt), env = VM.env;
@@ -3751,6 +4416,10 @@ function vmTimeline() {
   if (song) offN = raw.filter(r => r.off && r.who < 0).length;
   // (three or more people found: it's a conversation among them (a sitcom, a panel). Talking with no mouth seen moving
   // is one of them whose lips were turned away, not someone off camera: no voice is made up; '＋ Add someone' can add one)
+  // the voices first (vmDiarize): where it can run, it says who's talking at every moment there's a voice; the lips only
+  // name the voices. Then no off-camera voice is made up here (it makes its own when a voice has no face)
+  const diar = !song && !(window.__T && window.__T.noDiar) && vmDiarize(raw, dt, activity, laughy);
+  if (diar) offN = 0;
   const OFF = offN * dt >= 1.5 && !song && P.filter(q => !q.off).length < 3 ? P.length : -1;
   if (OFF >= 0) P.push({ smp:[], thumb:null, off:true, t0:0, t1:VM.dur, n:0 });
   // fill: talking but no moving mouth seen -> the last speaker; silence longer than 1 s -> the main character
@@ -3765,6 +4434,10 @@ function vmTimeline() {
     // the median pitch of the moment around it, matched to the nearest known voice (if it's clearly closer to one)
     const v = []; for (let j = Math.max(0, k - 6); j < Math.min(raw.length, k + 7); j++) if (raw[j].speech && pt(j) > 0) v.push(pt(j));
     if (v.length < 4) return; v.sort((a, b) => a - b); const m = v[v.length >> 1];
+    // (not in a conversation among three or more while faces are on screen: there the talking with no lips seen moving is
+    // whoever was talking carrying on off camera (the fill below), or the voice prints' to give. The pitch is too rough to
+    // tell three men apart: George, nowhere in Jerry and Elaine's two-shot, got Elaine's first words, GEAUX's sitcom 21 Nov)
+    if (P.filter(q => !q.off).length >= 3 && P.some(q => activity(q, k * dt) >= 0)) return;
     const ds = voice.map((f, i) => f && near(i, k * dt) ? Math.abs(Math.log(m / f)) : 9), best = ds.indexOf(Math.min(...ds)), second = Math.min(...ds.filter((_, i) => i !== best));
     if (ds[best] < 0.25 && second - ds[best] > 0.08) r.who = best;
   });
@@ -3795,12 +4468,20 @@ function vmTimeline() {
   // gaps where the mouth stayed shut and many small blocks to fix)
   for (let i = lines.length - 1; i > 0; i--) if (lines[i].who === lines[i - 1].who && lines[i].t0 - lines[i - 1].t1 < 2.5) { lines[i - 1].t1 = lines[i].t1; lines.splice(i, 1); }
   for (let i = lines.length - 1; i >= 0; i--) if (lines[i].t1 - lines[i].t0 < 0.2) lines.splice(i, 1);
-  vmVoices(lines, raw, dt);
+  // a short line that's mostly a laugh track (loud, almost no voice's pitch) is someone on screen laughing along, not
+  // talking: nobody's line (GEAUX's sitcom, 21 Nov: Jerry 'said' the audience's laugh after Kramer's joke)
+  for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; if (l.t1 - l.t0 >= 1.2) continue; let n = 0, la = 0;
+    for (let t = l.t0; t < l.t1; t += dt) { n++; if (laughy(t)) la++; } if (n && la / n >= 0.6) lines.splice(i, 1); }
+  if (!diar) vmVoices(lines, raw, dt);
   VM.lines = lines;
   // someone it found, given no lines (their lips couldn't be read, the voice went to the speaker before): the parts where
   // they're on screen and the speaker isn't are theirs (a podcast cuts to whoever is talking)
+  // (not where the voices clearly say who talks: there someone with no voice of their own is a listener, and the line on
+  // screen is the speaker's, off camera or not. Dee, silent, took Frank's off-camera lines in GEAUX's Frank clip, 22 Nov.
+  // Where the voice is unsure (a 'For real?' too short for a voice print), as before)
+  const clear = t => diar && VM.diarClear && VM.diarClear.some(c => Math.abs(c - t) <= 0.3);
   P.forEach((p, i) => { if (p.off || i === VM.main || lines.some(l => l.who === i) || !p.smp.length) return;
-    vmSeenParts(i, p.smp.filter((x, k) => k % 2 === 0).map(x => x.t), 0.2); });
+    vmSeenParts(i, p.smp.filter((x, k) => k % 2 === 0 && !clear(x.t)).map(x => x.t), 0.2); });
   vmShowDefaults(); vmLinesToTimeline();
 }
 // Who's on screen in each part, from the video itself: two of the cast in the picture together for most of a line -> both
@@ -3867,7 +4548,10 @@ function vmLinesToTimeline() {
   for (let k = 0; k < n; k++) {
     const t = k * dt; let on = null;
     for (const l of L) { if (l.t0 > t) break; if (t < l.t1) on = l; else if (l.t1 > lastEnd) { lastEnd = l.t1; last = l.who; lastBg = l.bg || null; lastShow = l; } }
-    const hold = !on && t - lastEnd < 1 && last >= 0;   // a pause under a second stays on whoever just spoke
+    // a pause under a second stays on whoever just spoke, and so does any pause under two seconds before the next line (a cut
+    // to the main person for a moment between two others' lines flashed one frame of them, GEAUX's Office clip at 6 s)
+    const nx = !on && last >= 0 ? L.find(l => l.t0 > t) : null;
+    const hold = !on && last >= 0 && (t - lastEnd < 1 || (nx && nx.t0 - lastEnd < 2));
     tl[k] = on ? on.who : hold ? last : VM.main; bgs[k] = on ? on.bg || null : hold ? lastBg : null;
     const sl = on || (hold ? lastShow : null); shows[k] = sl && sl.show ? { show:sl.show, with:sl.with, face:sl.face, together:!!sl.together } : VM.crowd && VM.group === 'all' ? { show:'all' } : null;
   }
@@ -3940,16 +4624,32 @@ function vmBackDefaults() {
 // already playing someone else isn't picked again. Made ready (its talking faces built) before it's shown.
 const LIKE_SKIN = { light:/^(Light|Albino|White|Pale|Yellow|Mime|Pink)$/, mid:/^(Brown|Orange|Leopard|Grey|Stone|Wood|Teal|Blue|Lime Green|Pimples|Roughed Up)$/, dark:/^(Black|Dark|Brown)$/ };
 const HAT = /cap|beanie|hat|toque|bonnet|crown|hood|nightcap|nighcap|helmet/i, GLASS = /glasses|goggles|visor|shades/i;
+// what a Nibble is, for picking: a robot (metal skin, robot eyes), a girl (GEAUX: every beaver; and eyelashes, on wolves
+// and geckos too). A woman gets a girl, a man doesn't; one robot at most in a video. (Needs the trait index loaded.)
+const nibKind = id => { const M = TRAITS_M, row = M && M.t[id - 1];
+  if (!row) { const o = NIB_NAMES().find(x => x[0] === +id), kind = o ? o[1].split(' #')[0] : ''; return kind ? { kind, girl:kind === 'Beaver' } : {}; }   // (the trait list not loaded yet: the kind from its name)
+  const v = n => { const c = M.k.indexOf(n); return c >= 0 && row[c] >= 0 ? String(M.v[c][row[c]]) : ''; }, eyes = v('Eyes');
+  return { robot:eyes === 'Robot' || v('Skin') === 'Metal', girl:v('Character') === 'Beaver' || /Eyelashes/.test(eyes), kind:v('Character'), mouth:v('Mouth') }; };
+const fitsPerson = (id, p) => { const f = p && p.feat && p.feat.fem; if (f == null) return true; const g = !!nibKind(id).girl; return f > 0.55 ? g : f < 0.35 ? !g : true; };   // (the sitcom, read fresh: Elaine 0.63, the three men 0.13–0.19)
 async function vmLookalikes(all, prog) {
   VM.like = all ? {} : (VM.like || {});
   let M; try { M = await traitIndex(); } catch (e) { return; } if (!M) return;
   const col = name => M.k.indexOf(name), val = (id, name) => { const j = col(name), row = M.t[id - 1]; return row && row[j] >= 0 ? String(M.v[j][row[j]]) : ''; };
   const taken = new Set(Object.values(VM.like).map(Number)); if (VM.mine) taken.add(VM.mine);
   for (let i = 0; i < VM.people.length; i++) { if (prog) prog(i / VM.people.length);
-    const p = VM.people[i]; if (p.off || VM.like[i] || (VM.mine && i === VM.main) || vmRoot(i) !== i) continue;
+    // (someone with no lines is never on screen: no look-alike made ready for them. GEAUX, 22 Nov: 'I saw you prepping a
+    // gecko but there's clearly no gecko'. They keep a ready built-in in case they're given a part in the editor)
+    const p = VM.people[i]; if (p.off || VM.like[i] || (VM.mine && i === VM.main) || vmRoot(i) !== i || (VM.lines && VM.lines.length && !VM.lines.some(l => l.who === i))) continue;
     const f = p.feat, tone = !f ? null : f.skin > 0.5 ? 'light' : f.skin > 0.3 ? 'mid' : 'dark';
-    const score = id => { if (taken.has(id) || !readyId(M, id)) return -1; const sk = val(id, 'Skin'); if (/gold/i.test(sk)) return -1;
+    const robot = [...taken].some(id => nibKind(id).robot), kinds = new Set([...taken].map(id => nibKind(id).kind));
+    const score = id => { if (taken.has(id) || !readyId(M, id)) return -1; const sk = val(id, 'Skin'); if (/gold/i.test(sk) || /bubble/i.test(val(id, 'Mouth')) || COVERED_MOUTH.has(id)) return -1;
+      if (!fitsPerson(id, p) || (robot && nibKind(id).robot)) return -1;
       let s = Math.random() * 2;
+      // (GEAUX's sitcom, 21 Nov: two wolves for Kramer and George were hard to tell apart, and a drooling one flashed its
+      // drool between words: each person a different kind where there's one to give, and a plain mouth (a smile, a frown)
+      // talks best)
+      if (kinds.has(val(id, 'Character'))) s -= 6;
+      const mo = val(id, 'Mouth'); s += mo === 'Smile' ? 3 : mo === 'Frown' ? 2 : 0;
       if (tone && LIKE_SKIN[tone].test(sk)) s += 3;
       const acc = val(id, 'Accessory'), eyes = val(id, 'Eyes'), g = GLASS.test(eyes) || GLASS.test(acc), h = HAT.test(acc);
       if (f) { if (f.glass === g) s += g ? 4 : 1; if (f.hat === h) s += h ? 3 : 1; }
@@ -3964,14 +4664,21 @@ function vmRandom(keepMain) {
   VM.mine = mine;
   const ids = NIB_NAMES().map(x => x[0]).filter(id => id !== mine).sort(() => Math.random() - 0.5), P = VM.people;
   // the rest: look-alikes when they're ready, else built-in ones (the specials, dissections and robots, only now and then)
-  const plain = ids.filter(id => !/^(546|2775|3113|3159|3295|3543|5900|8482|794|1998|3538|5807|7192|7813|8617|8637)$/.test(String(id)) || Math.random() < 0.15);
-  P.forEach((p, i) => VM.cast[i] = mine != null && i === VM.main ? mine : (VM.like && VM.like[i]) || plain[i % plain.length]); vmLink();
-  for (let k = 0; k < 6; k++) VM.cast[CROWD0 + k] = plain[(P.length + (k % 3)) % plain.length];
+  // (never a bubble-gum Nibble, nor one whose mouth is hidden (#2471 holds a fan over it: GEAUX's Office clip got a
+  // Dwight who never seemed to talk); smiles and frowns first, as for the look-alikes)
+  const plain = ids.filter(id => (!/^(546|2775|3113|3159|3295|3543|5900|8482|794|1998|3538|5807|7192|7813|8617|8637)$/.test(String(id)) || Math.random() < 0.15) && !/bubble/i.test(nibKind(id).mouth || '') && !COVERED_MOUTH.has(+id))
+    .sort((x, y) => (PLAIN_MOUTH.includes(nibKind(x).mouth) ? 0 : 1) - (PLAIN_MOUTH.includes(nibKind(y).mouth) ? 0 : 1));
+  // (each one different; a woman gets a girl Nibble and a man doesn't, when there's one to give; one robot at most)
+  const used = new Set(); let robot = false; const take = id => { used.add(id); if (nibKind(id).robot) robot = true; return id; };
+  P.forEach((p, i) => { const id = mine != null && i === VM.main ? mine : VM.like && VM.like[i]; VM.cast[i] = id ? take(id) : null; });
+  const ok = id => !used.has(id) && !(robot && nibKind(id).robot), newKind = id => ![...used].some(u => nibKind(u).kind && nibKind(u).kind === nibKind(id).kind);
+  P.forEach((p, i) => { if (VM.cast[i] == null) VM.cast[i] = take(plain.find(id => ok(id) && fitsPerson(id, p) && newKind(id)) ?? plain.find(id => ok(id) && fitsPerson(id, p)) ?? plain.find(ok) ?? plain[i % plain.length]); }); vmLink();
+  const crowd = plain.filter(id => ok(id) && !nibKind(id).robot); for (let k = 0; k < 6; k++) VM.cast[CROWD0 + k] = (crowd.length ? crowd : plain)[k % 3 % Math.max(1, (crowd.length ? crowd : plain).length)];
   const bgs = bgList().filter(n => bgCat(n) !== 'user'); VM.bg = bgs[Math.floor(Math.random() * bgs.length)];
 }
 // Undo: every change first saves how things were. "Start over" goes back to the first choices.
 function vmSnap() {
-  return { j:JSON.stringify({ cap:{ on:VM.cap.on, style:VM.cap.style, words:VM.cap.words }, cast:VM.cast, same:VM.same, flip:VM.flip, group:VM.group, sing:VM.sing, bg:VM.bg, music:VM.music, shape:VM.shape, text:VM.text, textAt:VM.textAt, lines:VM.lines, main:VM.main, back:VM.back || null, backAll:!!VM.backAll }),
+  return { j:JSON.stringify({ cap:{ on:VM.cap.on, style:VM.cap.style, words:VM.cap.words }, cast:VM.cast, same:VM.same, flip:VM.flip, group:VM.group, sing:VM.sing, bg:VM.bg, music:VM.music, shape:VM.shape, text:VM.text, textAt:VM.textAt, glitch:VM.glitch || '', lines:VM.lines, main:VM.main, back:VM.back || null, backAll:!!VM.backAll }),
     people:VM.people.slice() };
 }
 function vmRestoreSnap(s) {
@@ -4012,14 +4719,7 @@ function vmRemovePerson(i) {
 function vmAddOnScreen(fi) {
   const P = VM.people, F = fi != null && VM.found ? VM.found[fi] : null;
   let person = { smp:[], thumb:null, t0:0, t1:VM.dur, n:0, noface:true, added:true };
-  if (F) {
-    const m = F.faces.map(f => f.mo).sort((a, b) => a - b), lo = m[Math.floor(m.length * 0.1)] || 0, hi = Math.max(lo + 0.02, m[Math.floor(m.length * 0.9)] || 0.05);
-    const smp = F.faces.map(f => ({ t:f.t, open:clamp((f.mo - lo) / (hi - lo), 0, 1), jaw:clamp((f.mo - lo) / (hi - lo), 0, 1), wide:0, round:0, smile:0, press:0, frown:0, fv:0, lowIn:0, upIn:0, blink:0, bu:0, brow:0, browUp:0, eyeWide:0, roll:0, yaw:0, pitch:0, mo:f.mo, cx:f.cx, s:f.s, edge:false }));
-    // (seen only every few tenths of a second: each reading stands for the moment around it)
-    const step = VM.whoStep || 0.5, fill = []; for (const x of smp) for (let d = -step / 2; d < step / 2; d += 0.1) fill.push({ ...x, t:+(x.t + d).toFixed(2) });
-    person = { feat:F.feat, smp:fill.sort((a, b) => a.t - b.t), thumb:F.thumb, t0:F.t0, t1:F.t1, n:F.faces.length, lipOk:false, added:true };
-    F.used = true;
-  }
+  if (F) person = vmFoundPerson(F);
   P.push(person); const i = P.length - 1;
   const used = new Set(Object.values(VM.cast).map(Number)), free = NIB_NAMES().map(x => x[0]).filter(id => !used.has(id));
   VM.cast[i] = free.length ? free[Math.floor(Math.random() * free.length)] : NIB_NAMES()[0][0]; ED.lane = i;
@@ -4035,6 +4735,7 @@ function vmSeenParts(i, times, step) {
       let seen = 0, n = 0; for (let t = Math.max(a, l.t0); t < Math.min(b, l.t1); t += 0.1) { n++; if (vmSample(l.who, t)) seen++; }
       if (seen > n * 0.3) continue;   // the speaker's own face is there: still theirs
       const x0 = Math.max(a, l.t0), x1 = Math.min(b, l.t1), rest = { ...l };
+      if (x1 - x0 < 0.45) continue;   // (a sliver of a line isn't a part of its own: it flashed on screen)
       if (x0 > l.t0 + 0.2) { l.t1 = x0; VM.lines.push({ ...rest, t0:x0, t1:x1, who:i }); } else { l.t0 = x0; l.t1 = x1; l.who = i; }
       if (x1 < rest.t1 - 0.2) VM.lines.push({ ...rest, t0:x1, t1:rest.t1 });
     } }
@@ -4077,7 +4778,7 @@ function vmStudio() {
       <div class="ed-bar"><button class="ed-pp" id="edPP" type="button" aria-label="Play">▶</button><input class="ed-scrub" id="edScrub" type="range" min="0" max="${VM.dur.toFixed(2)}" step="0.05" value="0" aria-label="Where in the video"><span class="ed-time" id="edTime">${fmtT(0)} / ${fmtT(VM.dur)}</span>
         <button class="chipb seg" id="edOrig" type="button" aria-label="Show the original video">🎞</button></div>
       ${VM.trimmed ? `<div class="ed-trim">✂︎ Trimmed to ${fmtT(VM.off)}–${fmtT(VM.off + VM.dur)} of ${fmtT(VM.full)} <button class="chipb seg" id="edPart" type="button">${VM.full > VM_MAX ? 'Another part' : 'Whole clip'}</button></div>` : ''}
-      <div class="vm-tabs" role="tablist"><button type="button" data-tab="people">People</button><button type="button" data-tab="look">Look</button><button type="button" data-tab="timing">Timing</button></div>
+      <div class="vm-tabs" role="tablist"><button type="button" data-tab="people">People</button><button type="button" data-tab="cap">Captions</button><button type="button" data-tab="look">Look</button><button type="button" data-tab="timing">Timing</button></div>
     </div>
     <div id="vmTab"></div>
     <div class="vm-row st-hist"><button class="chipb seg" id="vmUndo" type="button">↶ Undo</button><button class="chipb seg" id="vmReset" type="button">Start over</button><span style="flex:1"></span><button class="chipb seg" id="vmNewVid" type="button">Another video</button></div>
@@ -4090,7 +4791,7 @@ function vmStudio() {
   if ($('edPart')) $('edPart').onclick = () => { v.pause(); edPreviewOff(); vmAnalyse(VM.file, null, VM.full > VM_MAX ? { pick:true } : { whole:true }); };
   $('edOrig').onclick = () => { const on = $('edView').classList.toggle('nib'); $('edOrig').classList.toggle('on', !on); };
   $('edScrub').oninput = e => { v.currentTime = +e.target.value; edTick(); };
-  v.onplay = () => { const b = $('edPP'); if (b) b.textContent = '❚❚'; ED.raf = requestAnimationFrame(edTick); };
+  v.onplay = () => { const b = $('edPP'); if (b) b.textContent = '❚❚'; VM.glRun = (VM.glRun || 0) + 1; ED.raf = requestAnimationFrame(edTick); };
   v.onpause = () => { const b = $('edPP'); if (b) b.textContent = '▶'; edTick(); };
   v.onseeked = () => edTick();
   document.querySelectorAll('.vm-tabs button').forEach(b => b.onclick = () => { VM.tab = b.dataset.tab; vmTabShow(); });
@@ -4106,8 +4807,9 @@ function vmStudio() {
 function vmHelp() {
   const top = `<p>The picture on top is your video as it'll come out: ▶ plays it, the bar moves through it, 🎞 shows the original. <b>Undo</b> takes back the last change, <b>Start over</b> goes back to how it was first found.</p>`;
   if (VM.tab === 'look') return top + `<p><b>Background, music, shape</b> are for the whole video (one part can have its own background on the Timing tab, 🖼). Music plays quietly under the video's own sound.</p>
-    <p><b>Words</b> stay on screen the whole video, at the top or bottom.</p>
-    <p><b>Captions</b> write what people say as they say it. They're read on your device; the first time it downloads its word reader (about 40 MB). English only. Fix any word in the list.</p>`;
+    <p><b>Words</b> stay on screen the whole video, at the top or bottom.</p>`;
+  if (VM.tab === 'cap') return top + `<p><b>Captions</b> write what people say as they say it. They're read on your device; the first time it downloads its word reader (about 40 MB). English only.</p>
+    <p>Tap a line to fix its words or when it shows. <b>＋ Caption at the red line</b> adds one where the video is. <b>Show</b> picks pop words (a few at a time) or full lines.</p>`;
   if (VM.tab === 'timing') return top + `<p>Each row is someone, each coloured block is when they talk. <b>Tap</b> a block to pick it, <b>drag</b> it to move it (up or down gives it to someone else), drag its <b>yellow ends</b> to trim it. Tap a row's Nibble to highlight the row; tap it again to change the Nibble.</p>
     <p><b>✂︎ Split</b> cuts the picked block at the red line. <b>＋ Line</b> adds a block to the highlighted row at the red line. <b>🗑</b> deletes the picked block, <b>🖼</b> gives it its own background. <b>− +</b> zoom.</p>
     <p>The badge on a block says who's on screen then: <b>1</b> just them, <b>2</b> two side by side, <b>👥</b> everyone. Pick a block to change it. ${VM.back ? 'The purple <b>Backing</b> row is when the row behind sings. ' : ''}<b>＋</b> under the rows adds someone.</p>`;
@@ -4155,7 +4857,7 @@ function vmTabShow() {
   const el = $('vmTab'); if (!el) return;
   document.querySelectorAll('.vm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === VM.tab); b.setAttribute('aria-selected', b.dataset.tab === VM.tab); });
   const card = document.querySelector('.vm-card'); if (card) card.classList.toggle('timing', VM.tab === 'timing');
-  if (VM.tab === 'look') vmLookTab(el); else if (VM.tab === 'timing') vmTimingTab(el); else vmPeopleTab(el);
+  if (VM.tab === 'look') vmLookTab(el); else if (VM.tab === 'cap') vmCapTab(el); else if (VM.tab === 'timing') vmTimingTab(el); else vmPeopleTab(el);
 }
 function vmPeopleTab(el) {
   const P = VM.people, crowd = vmCrowdKeys(), nOn = P.filter(p => !p.off).length;
@@ -4199,7 +4901,10 @@ function vmPeopleTab(el) {
     d.append(face, arrow, nw, tag);
     box.appendChild(d);
   });
-  if (VM.crowd && VM.crowd.n) {   // everyone else: their faces, then the Nibbles in the row behind (each one can be changed)
+  // everyone else: their faces, then the Nibbles in the row behind (each one can be changed). Only when they're in the
+  // video (everyone together, or a part set to Everyone): in a talking clip the people around are just there (GEAUX:
+  // listing them as "everyone else" made no sense when they never showed up). "On screen: Everyone" brings them in.
+  if (VM.crowd && VM.crowd.n && vmCrowdUsed()) {
     const d = document.createElement('div'); d.className = 'vm-crowd';
     const fs = document.createElement('span'); fs.className = 'vm-faces';
     (VM.crowd.thumbs || []).filter(c => c && c.width).slice(0, 3).forEach(c => { const x = document.createElement('canvas'); x.width = x.height = 64; x.getContext('2d').drawImage(c, 0, 0, 64, 64); fs.appendChild(x); });
@@ -4246,10 +4951,8 @@ function vmLookTab(el) {
       <label>Shape<select id="vmShape">${opt(Object.keys(ASPECTS).map(k => [k, VID_SHAPE_TXT[k]]), VM.shape)}</select></label>
       <label class="vm-txt">Words on the video<input id="vmText" type="text" maxlength="60" placeholder="e.g. Happy Birthday Mom!" value="${esc(VM.text || '')}"></label>
       <label>Where<select id="vmTextAt">${opt([['top', 'Top'], ['bottom', 'Bottom']], VM.textAt)}</select></label>
-    </div>
-    <div class="vm-h">Captions</div>
-    <div id="vmCap"></div>`;
-  vmCapPanel();
+      <label>Cut effect<select id="vmGlitch">${opt([['', 'None'], ['mix', 'TV glitch: both'], ['bars', 'TV glitch: color bars'], ['static', 'TV glitch: static']], VM.glitch || '')}</select></label>
+    </div>`;
   $('vmBg').onchange = e => { const v = e.target.value;
     if (v === '+add') { e.target.value = VM.bg; addBackground(name => { vmDo(() => { VM.bg = name; }); const s = $('vmBg'); if (s) s.innerHTML = bgOptions(VM.bg) + BG_ADD_OPT; }); return; }
     vmDo(() => { VM.bg = v; }); };
@@ -4258,6 +4961,12 @@ function vmLookTab(el) {
   let typing = null;
   $('vmText').oninput = e => { if (!typing) { vmMark(); } clearTimeout(typing); typing = setTimeout(() => typing = null, 1200); VM.text = e.target.value.trim().replace(/\s+/g, ' '); vmFit(); };
   $('vmTextAt').onchange = e => vmDo(() => { VM.textAt = e.target.value; });
+  $('vmGlitch').onchange = e => vmDo(() => { VM.glitch = e.target.value; });
+}
+// captions, a tab of their own (one of the two things Nibble Clips is for)
+function vmCapTab(el) {
+  el.innerHTML = `<p class="note" style="margin:8px 2px 4px">${VM.cap.words ? 'Tap a line to fix its words or timing.' : 'Writes what people say, on the video, as they say it.'}</p><div id="vmCap"></div>`;
+  vmCapPanel();
 }
 function vmCapPanel() {
   const el = $('vmCap'); if (!el) return; const C = VM.cap;
@@ -4357,6 +5066,8 @@ function edHint(msg, ok) {
 // When it's made, every block becomes a cut to that speaker's Nibble.
 // ---------------------------------------------------------------------------
 const BACK_COL = '#d9c2ff';   // the backing vocals' row
+const ALL_COL = '#c9d7e6';   // the everyone-else row
+const vmCrowdUsed = () => !!(VM.crowd && VM.crowd.n && vmCrowdN() && (VM.group === 'all' || (VM.lines || []).some(l => l.show === 'all')));
 const LANE_COL = ['#8ee26b', '#9fe3fb', '#f48aa8', '#ffd23f', '#c9a7ff', '#ffb36b', '#7fe0d0'];
 const ED = { pps:40, sel:null, lane:0 };
 const fmtT = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
@@ -4468,13 +5179,31 @@ function edDraw() {
     const h = document.createElement('button'); h.type = 'button'; h.className = 'ed-head' + (ED.lane === i ? ' on' : ''); h.style.setProperty('--c', LANE_COL[i % LANE_COL.length]);
     const c = document.createElement('span'); c.className = 'circ'; nibThumb(c, VM.cast[i]); flipThumb(c, i); const nm = document.createElement('span'); nm.className = 'lbl'; nm.textContent = pName(i);
     h.append(c, nm); h.onclick = () => { if (ED.lane === i) pickNibble(VM.cast[i], Object.assign(id => vmDo(() => { VM.cast[i] = id; delete VM.same[i]; vmLink(); }), { noAdd:true })); else { ED.lane = i; edDraw(); } };
-    heads.appendChild(h);
+    // the row picked: a ✕ takes that person out (their lines go to the main speaker; Undo brings them back)
+    if (ED.lane === i && P.length > 1) { const w = document.createElement('div'); w.className = 'ed-hw'; const x = document.createElement('button'); x.type = 'button'; x.className = 'ed-out'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'Take ' + pName(i) + ' out'); x.onclick = e => { e.stopPropagation(); vmDo(() => { vmRemovePerson(i); ED.lane = Math.max(0, Math.min(i, VM.people.length - 1)); ED.sel = null; }); };
+      w.append(h, x); heads.appendChild(w); }
+    else heads.appendChild(h);
     const lane = document.createElement('div'); lane.className = 'ed-lane' + (ED.lane === i ? ' on' : ''); lane.style.width = W + 'px'; lane.dataset.lane = i;
     lane.addEventListener('click', e => { if (e.target !== lane) return; ED.lane = i; ED.sel = null; seekAt(e); edDraw(); });   // a tap (a swipe scrolls)
     inner.appendChild(lane);
   });
   { const add = document.createElement('button'); add.type = 'button'; add.className = 'ed-addh'; add.textContent = '＋'; add.setAttribute('aria-label', 'Add someone');
     add.onclick = () => edAddSpeaker(); ED.addH = add; }
+  // everyone else: a row of their own when they're in the video, showing the parts they're on screen in (a tap picks that
+  // part, to change who's on screen there)
+  if (vmCrowdUsed()) {
+    const h = document.createElement('button'); h.type = 'button'; h.className = 'ed-head'; h.style.setProperty('--c', ALL_COL);
+    const st = document.createElement('span'); st.className = 'ed-bstack'; vmCrowdKeys().slice(0, 3).forEach(k => { const c = document.createElement('span'); c.className = 'circ'; nibThumb(c, VM.cast[k]); flipThumb(c, k); st.appendChild(c); });
+    const nm = document.createElement('span'); nm.className = 'lbl'; nm.textContent = 'Everyone'; h.append(st, nm);
+    h.onclick = () => { VM.tab = 'people'; vmTabShow(); }; heads.appendChild(h);
+    const lane = document.createElement('div'); lane.className = 'ed-lane ed-all'; lane.style.width = W + 'px';
+    const spans = VM.group === 'all' && !L.some(l => l.show && l.show !== 'all') ? [{ t0:0, t1:VM.dur }] : L.filter(l => l.show === 'all');
+    spans.forEach(l => { const b = document.createElement('div'); b.className = 'ed-blk ed-ro'; b.style.left = (l.t0 * pps) + 'px'; b.style.width = Math.max(6, (l.t1 - l.t0) * pps) + 'px'; b.style.background = ALL_COL;
+      const m = document.createElement('i'); m.className = 'ed-mode'; m.textContent = '👥'; b.appendChild(m);
+      if (L.includes(l)) b.onclick = () => { ED.lane = l.who; ED.sel = l; edDraw(); }; lane.appendChild(b); });
+    inner.appendChild(lane);
+  }
   // the backing vocals: a row of their own (when the video has a crowd that sings)
   if (VM.back) {
     const h = document.createElement('button'); h.type = 'button'; h.className = 'ed-head' + (ED.lane === -1 ? ' on' : ''); h.style.setProperty('--c', BACK_COL);
@@ -4666,6 +5395,8 @@ async function vmRender() {
   const P = VM.people;
   vmShow('Getting ready…', `<div class="vm-bar"><i id="vmProg"></i></div>`);
   try {
+    // (the lip sync, if it's still working on the words: wait for it, then make the video with it)
+    if (VM.cuesP && !VM.cues && !VM.sing) { vmShow('Getting ready…', `<div class="vm-bar"><i id="vmProg"></i></div><p class="note" id="vmMsg">Matching the mouths to the words…</p>`); await VM.cuesP; }
     if ($('camSwitch').checked) { $('camSwitch').checked = false; $('camToggle').classList.remove('on'); cameraOff(); }
     stopMusic(); drawTracks();
     const keys = vmKeys(), arts = {}; for (const id of new Set(keys.map(k => +VM.cast[k]))) arts[id] = (VM.arts && VM.arts[id]) || await fetchNibble(id);
@@ -4680,14 +5411,14 @@ async function vmRender() {
     }
     await Promise.all(pics.filter(Boolean).map(i => i.complete && i.naturalWidth ? 0 : new Promise(r => { i.addEventListener('load', r, { once:true }); i.addEventListener('error', r, { once:true }); setTimeout(r, 5000); })));
     S.bg = VM.bg;
-    VM.rendering = true; vmKeepAwake(true); setShape(VM.shape); vmFit();
+    VM.rendering = true; vmKeepAwake(true); if (TRK.on && !TRK.run) { TRK.run = { id:'make', at:new Date().toISOString(), ua:navigator.userAgent.slice(0, 200) }; TRK.t0 = performance.now(); TRK.ev = []; TRK.sent = false; } trk('make', [VM.shape, +(VM.dur || 0).toFixed(1)]); setShape(VM.shape); vmFit();
     const v = vmPart(document.createElement('video')); v.src = VM.url; v.playsInline = true; v.preload = 'auto'; VM.v = v;
     await new Promise((res, rej) => { v.oncanplay = res; v.onerror = rej; v.load(); });
     if (VM.off) await vmSeek(v, 0);   // (the part's start)
     const ac = audioCtx(); mixBus();
     const src = ac.createMediaElementSource(v), an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.3;
     const dest = ac.createMediaStreamDestination();
-    src.connect(an); src.connect(dest); src.connect(AU.out);
+    src.connect(an); src.connect(dest); src.connect(AU.out); VM.glDest = [dest, AU.out]; VM.glRun = (VM.glRun || 0) + 1;
     if (VM.music) { try { const t = TRACKS.find(x => x[0] === VM.music), b = await sound(VM.music); const m = ac.createBufferSource(); m.buffer = b; m.loop = true; m.loopStart = t[2]; m.loopEnd = Math.min(t[3], b.duration);
       const g = ac.createGain(); g.gain.value = 0.22; m.connect(g); g.connect(dest); g.connect(AU.out); VM.mus = m; } catch (e) {} }
     Object.assign(V, { noWhistle:true, an, buf:new Float32Array(2048), spec:new Float32Array(1024), hz:ac.sampleRate / 2048, floor:[], peak:0, loud:0.05, trusted:false, on:true, lastVoice:0 });
@@ -4702,7 +5433,7 @@ async function vmRender() {
       const type = ((rec.mimeType || mimeType || 'video/webm').split(';')[0].trim()) || 'video/webm';
       const blob = new Blob(chunks, { type }); vmRestore();
       if (VM.cancel) return;
-      if (!blob.size) { vmShow('Nibble a Video', '<p>The video didn\'t come out. Close other apps and tabs to free up memory, then try again.</p><button class="chipb seg" id="vmAgain2" type="button">‹ Back to editing</button>'); $('vmAgain2').onclick = () => vmStudio(); return; }
+      if (!blob.size) { vmShow('Nibble Clips', '<p>The video didn\'t come out. Close other apps and tabs to free up memory, then try again.</p><button class="chipb seg" id="vmAgain2" type="button">‹ Back to editing</button>'); $('vmAgain2').onclick = () => vmStudio(); return; }
       vmDone(blob, type, `nibbled-video-${Date.now()}.${type === 'video/mp4' ? 'mp4' : 'webm'}`);
     };
     rec.onstop = () => VM.finish();
@@ -4718,7 +5449,7 @@ async function vmRender() {
     const pp = v.play(); await playing;
     rec.start(1000); if (VM.mus) VM.mus.start();
     await pp;
-  } catch (e) { vmRestore(); vmShow('Nibble a Video', '<p>Something went wrong making the video. Try again.</p>'); }
+  } catch (e) { vmRestore(); vmShow('Nibble Clips', '<p>Something went wrong making the video. Try again.</p>'); }
 }
 function vmStop(cancel) {
   if (!VM.rendering || (VM.stopping && !cancel)) return; VM.stopping = true; VM.cancel = cancel;
@@ -4728,7 +5459,7 @@ function vmStop(cancel) {
   if (cancel) vmHide();
 }
 function vmRestore() {
-  if (!VM.rendering) return; VM.rendering = false; vmKeepAwake(false); $('vm').classList.remove('rendering');
+  if (!VM.rendering) return; VM.rendering = false; vmKeepAwake(false); trk('made', VM.cancel ? 'cancelled' : 'done'); trkSend(VM.cancel ? 'make cancelled' : 'made'); $('vm').classList.remove('rendering');
   const k = VM.keep; if (!k) return;
   Object.assign(V, k.v); V.noWhistle = false; S.id = k.id; S.art = k.art; S.trait = k.trait; S.bg = k.bg; S.face = k.face; S.mouth = k.mouth; S.eye = k.eye; S.tracking = false;
   setShape(k.shape); MH.length = 0; openLvl = 0; S.fit = 1;
@@ -4863,7 +5594,7 @@ function vmFrame(now) {
   if (mir) { ctx.translate(stage.width, 0); ctx.scale(-1, 1); }
   drawNibble(now); ctx.restore(); S.solo = false;
   if (window.__mlog) window.__mlog.push([+t.toFixed(3), p, S.mouth.cur, +(f.open || 0).toFixed(2), +(f.jaw || 0).toFixed(2), !!f.live, !!V.voiced, !!V.loudish, window.__want, +(V.level || 0).toFixed(2), !!V.dip]);   // (tests)
-  vmText(); vmCaption(t);
+  vmText(); vmCaption(t); vmGlitchAt(t);
   const pr = $('vmProg'); if (pr) pr.style.width = (100 * t / VM.dur).toFixed(1) + '%';
   // the end: phones don't always send the video's "ended" event, so the last frame (or a stall right at the end) finishes it too
   if (v.ended || t >= VM.dur - 0.06) { vmStop(false); return; }
@@ -4878,6 +5609,8 @@ function vmFrame(now) {
 const SB = 'https://jmiesqhrpcmrthrquqpq.supabase.co';
 const SBK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptaWVzcWhycGNtcnRocnF1cXBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzIxMTcsImV4cCI6MjEwNzU0ODExN30.fr2o1fmS-FwXE3Y1niz15J0K_U4AEdiCUcdgjdLEt6k';
 const sbFetch = (path, opts = {}) => fetch(SB + path, { ...opts, headers:{ apikey:SBK, Authorization:'Bearer ' + SBK, ...(opts.headers || {}) } });
+// (the tracking device) a run the page never finished — Safari reloaded it, the phone ran out of memory: sent now
+if (TRK.on) try { const old = localStorage.getItem('nfTrace'); if (old) { localStorage.removeItem('nfTrace'); sbFetch('/rest/v1/nf_reports', { method:'POST', headers:{ 'Content-Type':'application/json', Prefer:'return=minimal' }, body:JSON.stringify({ page:'beta', version:ART_V, note:'[trace] cut short (page reloaded)', data:JSON.parse(old) }) }).catch(() => {}); } } catch (e) {}
 const sbRpc = async (fn, args) => { const r = await sbFetch('/rest/v1/rpc/' + fn, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(args) }); return r.json(); };
 const KINDS = ['Bear', 'Beaver', 'Cock', 'Gecko', 'Ghost', 'Gnome', 'Raccoon', 'Wolf'];
 // every Nibble's traits, read from its on-chain metadata by the "Trait index" workflow (data/traits.json)
@@ -4982,7 +5715,7 @@ function addNibble() {
   if (AN.cut) $('anPrev').appendChild(thumbOf(AN.cut.canvas, AN.cut.bg));
   $('anPic').onchange = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    const B = await import('./' + CODE + 'builder.js?v=' + ART_V);
+    const B = await codeImport('builder.js');
     try { const im = await B.loadImage(f); AN.cut = B.cutOriginal(im); AN.cutOrig = null; AN.picAuto = 0; $('anPrev').innerHTML = ''; $('anPrev').appendChild(thumbOf(AN.cut.canvas, AN.cut.bg)); }
     catch (err) { setStatus('x', 'That picture wouldn\'t open. Try another one.', 'err'); }
   };
@@ -4996,7 +5729,7 @@ function addNibble() {
     AN.metaLine = `${kind} #${id}: ${words}`; $('anMeta').textContent = AN.metaLine;
     // its picture comes straight from the collection's image server, unless they added their own
     if (!AN.cut || (AN.picAuto && AN.picAuto !== id)) {
-      try { const B = await import('./' + CODE + 'builder.js?v=' + ART_V), im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
+      try { const B = await codeImport('builder.js'), im = new Image(); im.crossOrigin = 'anonymous'; im.src = nibblePic(id); await im.decode();
         if (+$('anTok').value !== id) return;
         AN.cut = B.cutOriginal(im); AN.cutOrig = null; AN.picAuto = id; $('anPrev').innerHTML = ''; $('anPrev').appendChild(thumbOf(AN.cut.canvas, AN.cut.bg));
         $('anPicNote').textContent = `Found ${kind} #${id}'s picture. Not the right one? Add your own.`; }
@@ -5057,7 +5790,7 @@ async function addBuild() {
   if (!AN.f1 || !AN.f2 || (!AN.f3 && !AN.noEyes)) { setStatus('x', 'Add all the pictures first.', 'err'); return; }
   vmShow('Building…', `<div class="vm-bar"><i id="vmProg" style="width:100%;animation:anPulse 1.2s ease-in-out infinite"></i></div><p class="note" id="anMsg">Getting started…</p>`);
   try {
-    const B = await import('./' + CODE + 'builder.js?v=' + ART_V);
+    const B = await codeImport('builder.js');
     // any layout Gemini chose (a row, a grid), read from the sheet's green gutters; extra panels are dropped
     AN.layoutNotes = [];
     const read = async (f, want, cols, rows) => { const im = await B.loadImage(f), g = B.gridOf(im); let n = g.cols * g.rows;
@@ -5156,6 +5889,9 @@ async function addPublish() {
 
 function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return S['_' + k]; } }
 function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) { S['_' + k] = 1; } }
+window.__nf.glitchAt = (timeline, mode, t) => { const keep = [VM.timeline, VM.tlShow, VM.glitch]; VM.timeline = timeline; VM.tlShow = []; VM.glitch = mode; drawBackground(); drawNibble(performance.now()); vmGlitchAt(t); const c = vmCutTimes(); [VM.timeline, VM.tlShow, VM.glitch] = keep; return c; };   // (tests: the cut effect drawn at one moment)
+if (APP === 'clips') clipsHome();   // (Nibble Clips opens on its first screen)
+window.__nf.ready = true;   // (tests: the whole script has run)
 </script>
 </body>
 </html>
