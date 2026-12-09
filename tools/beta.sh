@@ -17,7 +17,7 @@ clips_of() {   # $1 the filter page, $2 the clips page, $3 the base for the clip
       -e 's#content="Nibble FILTER"#content="Nibble Clips"#g' \
       -e 's#content="Become your Nibble!"#content="Turn anyone in your video into a Nibble, with captions."#g' \
       -e 's#nibbles-filter/" *>#nibbles-filter/clips/">#' \
-      -e 's#nibbles-filter/og.jpg"#nibbles-filter/clips/og.jpg"#g' \
+      -e 's#nibbles-filter/og.jpg"#nibbles-filter/clips/og.jpg?v=2"#g' \
       -e 's#content="Nibble FILTER logo: Become your Nibble!"#content="Nibble Clips logo: turn anyone in your video into a Nibble!"#' \
       "$1" > "$2"
 }
