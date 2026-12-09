@@ -42,6 +42,7 @@ button,select,input{font:inherit;color:var(--ink)}
   padding:12px var(--pad) 17px;background:var(--paper);border:3px solid var(--ink);border-radius:30px;box-shadow:5px 6px 0 var(--ink)}
 
 header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px 0 12px}
+html.in-nt header .brand{display:none} html.in-nt header{justify-content:flex-end}   /* in Nibble This its bar carries the name and logo */
 header .brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 header .logo{display:block;height:46px;width:auto}
 header h1{margin:0;font:400 30px/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;gap:6px;white-space:nowrap;
@@ -597,6 +598,15 @@ const CODE = document.documentElement.dataset.code || '';
 // (one page, two tools: the same code makes Nibble FILTER (the camera) and Nibble Clips (your own video), clips/index.html
 //  has data-app="clips". Made by tools/beta.sh, so a fix to the face engine lands in both)
 const APP = document.documentElement.dataset.app === 'clips' ? 'clips' : 'filter';
+// Inside Nibble This's Tool Shelf (an iframe on www.nibblethis.wtf): its own bar shows the name and logo, so ours hides, and the
+// page says hello asking only for the member's Nibbles, which the picker then shows first (tools.md, 9 Dec)
+const NT_ORIGIN = 'https://www.nibblethis.wtf';
+const IN_NT = window.parent !== window && ((location.ancestorOrigins && location.ancestorOrigins[0] === NT_ORIGIN) || document.referrer.startsWith(NT_ORIGIN + '/'));
+let NT_MINE = [];
+if (IN_NT) { document.documentElement.classList.add('in-nt');
+  addEventListener('message', e => { if (e.origin !== NT_ORIGIN || !e.data || e.data.type !== 'nibbles-plugin:hello') return;
+    NT_MINE = [...new Set((e.data.nibbles || []).map(n => +n.token).filter(n => n >= 1 && n <= 8888))]; });
+  parent.postMessage({ type:'nibbles-plugin:ready', v:2, want:['collection'] }, NT_ORIGIN); }
 // (the page's own scripts, as full addresses: iPhone browsers resolve import() against the page's own folder, not <base>,
 // so 'beta/kit.js' became beta/beta/kit.js on the debug site and every kit Nibble failed to load)
 const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
@@ -1030,6 +1040,7 @@ function collection(onPick, cur) {
     const t = await traitsOf(id); if (kitFor(t)) { pkClose(); if (await kitPrepare(id)) onPick(id); } else tokenCard(id); };
   const home = async () => {
     pkOpen('Choose a Nibble', [
+      ...(NT_MINE.length ? [{ name:'Your Nibbles', count:NT_MINE.length, paint:el => { el.style.backgroundImage = `url(${THUMB(NT_MINE[0])})`; }, pick:() => mineView() }] : []),
       ...kinds.map(k => ({ name:k === 'Wolf' ? 'Wolves' : k + 's', count:1111, paint:el => { el.style.backgroundImage = `url(${THUMB(KIND_FACE[k])})`; }, pick:() => kindView(k, {}) })),
       ...(onPick.noAdd ? [] : [{ name:'Add Nibble', plus:true, paint:() => {}, pick:() => { pkClose(); addNibble(); } }])]);
     const t = $('pkTools'); t.hidden = false;
@@ -1039,6 +1050,12 @@ function collection(onPick, cur) {
     t.insertAdjacentHTML('beforeend', '<input id="pkFind" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search traits: laser, propeller, gold…" aria-label="Search traits">');
     const find = () => { const q = $('pkFind').value.trim(); if (q.length > 1) searchView(q, { sort:'num' }); };
     $('pkFind').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } };
+  };
+  // the member's own Nibbles, when Nibble This said who they are
+  const mineView = async () => {
+    pkOpen('Your Nibbles', [], home);
+    const m = await traitIndex(); if (!m) { setStatus('x', 'The collection list didn\'t load. Try again.', 'err'); return; }
+    fillGrid(NT_MINE, open, m);
   };
   // every Nibble whose traits match the search, across all kinds
   const searchView = async (q, f) => {
