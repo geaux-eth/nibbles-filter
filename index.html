@@ -2342,7 +2342,7 @@ function sideBody(full, colImg, sx, strip, stripX, w, right) {
   const top = runTop(col, 1, 0);
   if (col[(N - 1) * 4 + 3] <= 40) { c = document.createElement('canvas'); c.width = c.height = 1; m.set(key, c); return c; }   // (no body at the bottom of this side: nothing to carry on)
   // the outline's slope going out over the edge: the middle of the slopes measured across the last stretch of columns
-  const tops = []; for (let i = 0; i < K; i++) tops.push(runTop(area, K, right ? i : K - 1 - i));   // tops[d]: d columns in from the edge
+  const tops = []; for (let i = 0; i < K; i++) tops.push(runTop(area, K, right ? K - 1 - i : i));   // tops[d]: d columns in from the edge
   const med = (d0, d1, st) => { const sl = []; for (let d = d0; d < d1; d += st) { const a = tops[d], b = tops[0]; if (b < N - 2 && a < N - 2) sl.push((b - a) / d); }
     sl.sort((p, q) => p - q); return sl.length ? sl[sl.length >> 1] : null; };
   // the slope right at the edge (the last 24 columns), so the outline leaves the picture at the angle it reaches it with (a slope
