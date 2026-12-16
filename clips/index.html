@@ -620,7 +620,7 @@ const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
 // (and when one won't load, the tracking device notes the address and what the server said, so a phone's failure can be told
 // apart: not found, a network drop, or the script itself)
 const codeImport = f => import(codeURL(f)).catch(async e => { try { const r = await fetch(codeURL(f), { cache:'no-store' }); trk('importFailed', [codeURL(f), r.status, (r.headers.get('content-type') || '').slice(0, 40), String(e && e.message || e).slice(0, 120)]); } catch (e2) { trk('importFailed', [codeURL(f), 'no answer', String(e2).slice(0, 80)]); } throw e; });   // (the beta copy keeps its own code in beta/; art and data are shared)
-const ART_V = '20261207-1800';   // bump when art changes, so phones never show old cached frames
+const ART_V = '20261216-1200';   // bump when art changes, so phones never show old cached frames
 const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 // Each Nibble: eye layers e0–e4 and ten whole-face mouth frames m0–m9, all lined up at 1000×1000.
@@ -1504,7 +1504,7 @@ function fetchNibble(id) {
     art.edgeL = colOpaque(1) > 40; art.edgeR = colOpaque(998) > 40;
     // (Light Magic's rays reach the sides and the top: they carry on as rays, see rayExt; the gnome's own body never reaches a side)
     try { const tt = /^\d+$/.test(String(id)) ? await traitsOf(+id) : null;
-      if (tt && /Light Magic/i.test(String(tt.a.Accessory || ''))) { art.rays = rayExt(imgs[0]); art.edgeL = art.edgeR = false; } } catch (e) { console.warn('rays', e); }
+      if (tt && /Light Magic/i.test(String(tt.a.Accessory || ''))) { art.rays = rayExt(imgs[0]); art.edgeL = art.edgeR = false; if (art.fx && FXM && FXM.extendRays) FXM.extendRays(art.fx, art.rays); } } catch (e) { console.warn('rays', e); }
     if (art.laser) { art.laser.ext = laserExt(art.laser.img, imgs[0]);
       // the body's edge columns without the beam in them (a beam row borrows the body pixel just above or below it)
       const ec = document.createElement('canvas'); ec.width = 4; ec.height = 1000; const eg = ec.getContext('2d');
@@ -2655,7 +2655,7 @@ function drawNibble(t) {
   if (!under && !looped) drawTrait(t, x, y, size, live ? f : null);
   drawFire(t, x, y, size);
   drawLaser(t, x, y, size);
-  if (A.fx && FXM) FXM.drawFx(ctx, A.fx, t, x, y, size);
+  if (A.fx && FXM) { A.fx.wide = !solo; FXM.drawFx(ctx, A.fx, t, x, y, size); }
   drawHalo(t, x, y, size, live ? f : null);
   drawJiggle(t, x, y, size, live ? f : null);
   ctx.restore();
