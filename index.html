@@ -84,6 +84,7 @@ header .credit b{font-weight:400}
 /* text bar: a switch, a chat-style box (Enter puts it on screen), and the Aa style card.
    It sits above the screen so the phone keyboard never has to push the page up to reach it. */
 .textbar{position:relative;flex:none;display:flex;align-items:center;gap:8px}
+.textbar .pop{top:auto;bottom:calc(100% + 10px)}   /* the text row sits under the screen now: its style box opens upward */
 .textbar .toggle{padding:4px 4px 4px 10px;gap:6px;font-size:12px;letter-spacing:.02em}
 .textbar .toggle i{width:44px;height:26px}
 .textbar .toggle i::after{width:18px;height:18px}
@@ -111,7 +112,15 @@ header .credit b{font-weight:400}
 
 /* control dock: the bottom panel of the gadget, under a ruled line */
 .bar{flex:none;margin:0 calc(-1 * var(--pad));padding:10px 8px 0;border-top:2.5px solid var(--ink)}
-.dock{display:grid;grid-template-columns:1fr 1.3fr 1.2fr 1.15fr 1.15fr;align-items:end;max-width:460px;margin:0 auto}
+.dock{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;align-items:end;max-width:400px;margin:0 auto}
+.bar{position:relative} .bar .pop{top:auto;bottom:calc(100% + 10px)}
+.circ.on{background-color:var(--gold)} .circ.on svg rect{fill:var(--gold)}
+.dock .cap-i{position:absolute;left:calc(50% + 14px);top:-2px;right:auto;transform:none;width:22px;height:22px;font-size:13px;z-index:1}
+/* the row under the logo: Nibble and Background on the left, Camera on the right (GEAUX, 16 Dec) */
+.toprow{flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 10px}
+.toprow .ctl{gap:3px;width:auto;min-width:56px} .toprow .circ{width:42px;height:42px;margin:0} .toprow .lbl{font-size:9px;overflow:visible;text-overflow:clip}
+.toprow .toggle{margin-left:auto}
+html.in-nt .device:not(.clips-dev) > header{display:none}   /* in Nibble This: its bar shows the name and logo, so the row starts at the top */
 .ctl{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .circ{display:block;flex:none;width:50px;height:50px;margin:5px 0 0;border-radius:50%;border:2.5px solid var(--line);background:#fff center/cover no-repeat;
   position:relative;padding:0;-webkit-appearance:none;appearance:none;cursor:pointer;overflow:hidden;box-shadow:2px 2px 0 var(--line);transition:transform .06s}
@@ -138,7 +147,7 @@ header .credit b{font-weight:400}
 @media (max-height:640px){
   .device:not(.clips-dev){gap:7px;padding-top:9px;padding-bottom:11px;margin-top:max(6px,env(safe-area-inset-top));margin-bottom:max(8px,env(safe-area-inset-bottom))}
   .device:not(.clips-dev) header .logo{height:36px} .device:not(.clips-dev) header .credit{font-size:7.5px;margin-left:20px}
-  .device:not(.clips-dev) header .toggle{padding:3px 4px 3px 9px;font-size:12px} .device:not(.clips-dev) header .toggle i{width:46px;height:26px} .device:not(.clips-dev) header .toggle i::after{width:18px;height:18px} .device:not(.clips-dev) header .toggle input:checked + i::after{transform:translateX(20px)}
+  .device:not(.clips-dev) .toprow .toggle{padding:3px 4px 3px 9px;font-size:12px} .device:not(.clips-dev) .toprow .toggle i{width:46px;height:26px} .device:not(.clips-dev) .toprow .toggle i::after{width:18px;height:18px} .device:not(.clips-dev) .toprow .toggle input:checked + i::after{transform:translateX(20px)}
   #txtIn,.aa{height:34px} .aa{width:34px;font-size:16px} .textbar .toggle{padding:2px 4px 2px 9px} .textbar .toggle i{height:24px}
   .tool{height:30px;font-size:12px}
   .device:not(.clips-dev) .bar{padding-top:6px} .device:not(.clips-dev) .ctl{gap:4px} .device:not(.clips-dev) .circ{width:42px;height:42px;margin-top:3px} .device:not(.clips-dev) .ctl.rec-c .circ{width:54px;height:54px} .device:not(.clips-dev) .lbl{font-size:9px}
@@ -147,8 +156,8 @@ header .credit b{font-weight:400}
 @media (max-height:500px) and (min-aspect-ratio:4/3){
   .device:not(.clips-dev){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,40%);grid-template-rows:auto auto auto 1fr auto;column-gap:12px;row-gap:7px;max-width:980px}
   .device:not(.clips-dev) > header{grid-column:2;grid-row:1;padding:0 2px}
-  .device:not(.clips-dev) > .textbar{grid-column:2;grid-row:2}
-  .device:not(.clips-dev) > .tools{grid-column:2;grid-row:3}
+  .device:not(.clips-dev) > .toprow{grid-column:2;grid-row:2;padding:0 2px}
+  .device:not(.clips-dev) > .textbar{grid-column:2;grid-row:3}
   .device:not(.clips-dev) > .bar{grid-column:2;grid-row:5;margin:0;padding:6px 0 0;border-top:0}
   .device:not(.clips-dev) > .bezel{grid-column:1;grid-row:1 / 6;min-height:0}
   .device:not(.clips-dev) .dock{column-gap:2px}
@@ -160,15 +169,11 @@ header .credit b{font-weight:400}
 }
 
 /* tools row: music, sound board, Nibble Clips */
-.tools{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;width:100%;margin:0 auto}
 .tool{min-width:0;height:36px;padding:3px 6px 0;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);
   font:400 13px/1 var(--display);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tool.on{background:var(--gold)}
 .tool:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .tool.hot{background:var(--red);color:#fff}
-.tools .pop{top:auto;bottom:calc(100% + 10px)}
-.capw{position:relative;min-width:0;display:flex}
-.capw .tool{flex:1;padding-right:34px}
 .cap-i{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:2px 0 0;border:2px solid var(--ink);border-radius:50%;background:var(--cream);
   font:800 16px/1 var(--body);font-style:italic;cursor:pointer}
 .cap-i[aria-expanded=true]{background:var(--ink);color:#fff}
@@ -443,8 +448,20 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
 <div class="device">
   <header>
     <div class="brand"><h1 style="margin:0"><img class="logo" src="logo.webp" alt="Nibble FILTER" width="138" height="46"></h1><div class="credit">BUILT by <b>GEAUX</b></div></div>
-    <label class="toggle" id="camToggle"><span>Camera</span><input type="checkbox" id="camSwitch"><i></i></label>
   </header>
+
+  <div class="toprow">
+    <div class="ctl"><button class="circ" id="nibFace" type="button" aria-label="Choose your Nibble"></button><span class="lbl">Nibble</span></div>
+    <div class="ctl"><button class="circ" id="bgFace" type="button" aria-label="Choose a background"></button><span class="lbl">Background</span></div>
+    <label class="toggle" id="camToggle"><span>Camera</span><input type="checkbox" id="camSwitch"><i></i></label>
+  </div>
+
+  <div class="bezel" id="bezel">
+    <canvas id="stage" width="1080" height="1080"></canvas>
+    <svg class="glare" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round"><path d="M4 19 Q4 4 19 4" stroke-width="4"/><path d="M4 26.5 L4 26.6" stroke-width="4"/></svg>
+    <div class="badge" id="recBadge">● REC</div>
+    <div class="toast" id="toast"></div>
+  </div>
 
   <div class="textbar">
     <label class="toggle" id="txtToggle"><span>Text</span><input type="checkbox" id="txtSwitch"><i></i></label>
@@ -457,17 +474,7 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
     </div>
   </div>
 
-  <div class="bezel" id="bezel">
-    <canvas id="stage" width="1080" height="1080"></canvas>
-    <svg class="glare" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round"><path d="M4 19 Q4 4 19 4" stroke-width="4"/><path d="M4 26.5 L4 26.6" stroke-width="4"/></svg>
-    <div class="badge" id="recBadge">● REC</div>
-    <div class="toast" id="toast"></div>
-  </div>
-
-  <div class="tools">
-    <div class="capw"><button class="tool" id="capBtn" type="button" aria-pressed="false">Captions</button><button class="cap-i" id="capInfo" type="button" aria-label="About live captions" aria-expanded="false">i</button></div>
-    <button class="tool" id="musicBtn" type="button" aria-expanded="false" hidden>Music</button>
-    <button class="tool" id="sfxBtn" type="button" aria-expanded="false">Sound FX</button>
+  <nav class="bar">
     <div class="pop" id="musicPop" hidden>
       <h4>Background music</h4><div class="prow" id="trkRow" style="display:grid;gap:6px"></div>
       <h4>Volume</h4><input class="vol" id="musicVol" type="range" min="0" max="100" value="45" aria-label="Music volume">
@@ -482,23 +489,22 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
     <div class="pop" id="sfxPop" hidden>
       <h4>Sound FX: tap to play, they go into your clip</h4><div class="pads" id="pads"></div>
     </div>
-  </div>
-
-  <nav class="bar"><div class="dock">
-    <div class="ctl"><button class="circ" id="nibFace" type="button" aria-label="Choose your Nibble"></button><span class="lbl">Nibble</span></div>
-    <div class="ctl"><button class="circ" id="bgFace" type="button" aria-label="Choose a background"></button><span class="lbl">Background</span></div>
+    <button class="tool" id="musicBtn" type="button" aria-expanded="false" hidden>Music</button>
+    <div class="dock">
+    <div class="ctl"><button class="circ" id="capBtn" type="button" aria-pressed="false" aria-label="Live captions">
+        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="20" y="28" width="60" height="44" rx="9" fill="#fff"/><path d="M45 42 Q37 38 33 44 Q30 50 33 56 Q37 62 45 58 M66 42 Q58 38 54 44 Q51 50 54 56 Q58 62 66 58"/>
+        </svg></button><button class="cap-i" id="capInfo" type="button" aria-label="About live captions" aria-expanded="false">i</button><span class="lbl">Captions</span></div>
+    <div class="ctl"><button class="circ" id="sfxBtn" type="button" aria-expanded="false" aria-label="Sound FX">
+        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M22 42 H33 L48 30 V70 L33 58 H22 Z" fill="#ffd23f"/><path d="M58 40 Q65 50 58 60 M66 33 Q78 50 66 67"/>
+        </svg></button><span class="lbl">Sound FX</span></div>
     <div class="ctl rec-c"><button class="circ" id="recBtn" aria-label="Record">
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rec-dot" cx="50" cy="50" r="34"/><rect class="rec-sq" x="31" y="31" width="38" height="38" rx="8"/></svg>
       </button><span class="lbl" id="recLbl">Record</span></div>
     <label class="ctl"><span class="circ"><span class="shape-i" id="shapeIcon" style="width:22px;height:22px"></span></span><span class="lbl">Ratio</span>
       <select id="shapeSel" aria-label="Shape"></select></label>
-    <div class="ctl"><button class="circ" id="vidBtn" type="button" aria-label="Nibble Clips">
-        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#161616" stroke-width="6" stroke-linejoin="round">
-          <rect x="22" y="42" width="56" height="36" rx="5" fill="#ffd23f"/>
-          <path d="M22 42 L74 28 L78 40 Z" fill="#fff"/><path d="M36 38 L42 31 M52 34 L58 27" stroke-width="5"/>
-          <path d="M44 52 L58 60 L44 68 Z" fill="#df3a4e" stroke-width="4"/>
-        </svg></button><span class="lbl">Clips</span></div>
-  </div></nav>
+  </div><button id="vidBtn" type="button" hidden aria-hidden="true"></button></nav>
 </div>
 <div class="device clips-dev" id="clipsDev" hidden>
   <header>
@@ -3101,7 +3107,7 @@ function togglePop(btn, pop) {
 }
 $('musicBtn').onclick = () => { drawTracks(); togglePop($('musicBtn'), $('musicPop')); };
 $('sfxBtn').onclick = () => togglePop($('sfxBtn'), $('sfxPop'));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.tools')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('capPop').hidden = true; $('capInfo').setAttribute('aria-expanded', 'false'); $('sfxBtn').classList.remove('on'); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.bar')) { $('musicPop').hidden = true; $('sfxPop').hidden = true; $('capPop').hidden = true; $('capInfo').setAttribute('aria-expanded', 'false'); $('sfxBtn').classList.remove('on'); } });
 $('capInfo').onclick = () => togglePop($('capInfo'), $('capPop'));
 $('capBtn').onclick = () => liveCaps(!LC.on);
 // the recorder's sound: mic + music + sound board
