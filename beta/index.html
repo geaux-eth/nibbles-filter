@@ -2234,7 +2234,7 @@ function rayExt(base) {
 }
 function laserExt(img, base, sidesOnly) {
   const N = 1000, E = 900, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
-  let ld = null; if (img) { g.drawImage(img, 0, 0, N, N); ld = g.getImageData(0, 0, N, N).data; g.clearRect(0, 0, N, N); }
+  let ld = null, lc = null; if (img) { g.drawImage(img, 0, 0, N, N); ld = g.getImageData(0, 0, N, N).data; g.clearRect(0, 0, N, N); lc = document.createElement('canvas'); lc.width = lc.height = N; lc.getContext('2d').drawImage(img, 0, 0, N, N); }
   g.drawImage(base, 0, 0, N, N); const bd = g.getImageData(0, 0, N, N).data, out = [];
   // (the beam carries on as the whole picture has it at the edge, its white core too: the laser layer alone is only part of it,
   //  and the beam outside the picture showed a hole the backdrop's colour, 8 Dec. Its rows are still found on the laser layer)
@@ -2260,11 +2260,14 @@ function laserExt(img, base, sidesOnly) {
     const slope = (r0.c - r1.c) / (x0 - x1), w0 = r0.b - r0.a, w1 = r1.b - r1.a, dir = side ? 1 : -1;
     let ta = dir * (r0.a - r1.a) / (x0 - x1), tb = dir * (r0.b - r1.b) / (x0 - x1);   // (how far the top and the bottom edge move down per pixel outward)
     if (!(tb - ta >= 0 && tb - ta <= 0.6 && w1 <= w0 * 1.05 + 4)) ta = tb = dir * slope;   // (not plainly spreading: it keeps its width)
-    const eb = Math.min(14, Math.floor((w0 + 5) / 4)), sh = w0 + 5, e = document.createElement('canvas'); e.width = E; e.height = N + 2 * E; const eg = e.getContext('2d');
-    for (let k = 1; k <= E; k++) { const dx = side ? x0 + k - N : x0 - k + E, top = E + r0.a - 2 + ta * k, bot = E + r0.b + 3 + tb * k;
-      eg.drawImage(c, x0, r0.a - 2, 1, eb, dx, top, 1, eb); eg.drawImage(c, x0, r0.a - 2 + sh - eb, 1, eb, dx, bot - eb, 1, eb);
-      if (bot - top - 2 * eb > 0) eg.drawImage(c, x0, r0.a - 2 + eb, 1, sh - 2 * eb, dx, top + eb, 1, bot - top - 2 * eb); }
-    out.push({ c:e, x:side ? N : -E, y:-E });
+    const eb = Math.min(14, Math.floor((w0 + 5) / 4)), sh = w0 + 5, mk = () => { const q = document.createElement('canvas'); q.width = E; q.height = N + 2 * E; return q; };
+    // (the laser layer's own part of the beam is carried on the same way, on its own sheet: the beam's glow is made from it, as inside)
+    const e = mk(), l = lc ? mk() : null;
+    for (const [src, dst] of l ? [[c, e], [lc, l]] : [[c, e]]) { const eg = dst.getContext('2d');
+      for (let k = 1; k <= E; k++) { const dx = side ? k - 1 : E - k, top = E + r0.a - 2 + ta * k, bot = E + r0.b + 3 + tb * k;
+        eg.drawImage(src, x0, r0.a - 2, 1, eb, dx, top, 1, eb); eg.drawImage(src, x0, r0.a - 2 + sh - eb, 1, eb, dx, bot - eb, 1, eb);
+        if (bot - top - 2 * eb > 0) eg.drawImage(src, x0, r0.a - 2 + eb, 1, sh - 2 * eb, dx, top + eb, 1, bot - top - 2 * eb); } }
+    out.push({ c:e, lz:l, x:side ? x0 + 1 : x0 - E, y:-E });   // (from right beside the column it copies: the picture's last soft columns showed as a faint line)
   }
   return out;
 }
@@ -2294,6 +2297,11 @@ function drawLaser(t, x, y, size) {
   const flick = 0.55 + 0.25 * Math.sin(t / 37) + 0.2 * Math.sin(t / 13.7 + 1.3);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = Math.max(0, Math.min(1, 0.55 * flick)); ctx.drawImage(L.glow, x + (bx - L.pad) * k, y + (by - L.pad) * k, L.glow.width * k, L.glow.height * k);
+  // (the beam carried on past the picture glows the same, so the glow doesn't stop at the picture's edge, 16 Dec)
+  if (L.ext) for (const e of L.ext) { if (!e.lz) continue; if (!e.glow) { const q = 4, pad = 40, gc = document.createElement('canvas'); gc.width = Math.ceil(e.c.width / q) + pad * 2 / q; gc.height = Math.ceil(e.c.height / q) + pad * 2 / q;
+      const gg = gc.getContext('2d'); gg.filter = `blur(${14 / q}px)`; gg.drawImage(e.lz, pad / q, pad / q, e.c.width / q, e.c.height / q); gg.filter = 'none';
+      gg.globalCompositeOperation = 'source-in'; gg.fillStyle = `rgb(${L.colour.join(',')})`; gg.fillRect(0, 0, gc.width, gc.height); e.glow = gc; e.gpad = pad; }
+    ctx.drawImage(e.glow, x + (e.x - e.gpad) * k, y + (e.y - e.gpad) * k, e.glow.width * 4 * k, e.glow.height * 4 * k); }
   ctx.globalAlpha = 0.5; ctx.drawImage(laserC, x + bx * k, y + by * k, bw * k, bh * k);
   ctx.restore();
 }
@@ -2342,14 +2350,19 @@ function sideBody(full, colImg, sx, strip, stripX, w, right) {
   let band = top; while (band < N - 1 && band - top < 16 && (col[band * 4] + col[band * 4 + 1] + col[band * 4 + 2] < 200 || col[band * 4 + 3] < 200)) band++;
   band = Math.min(N - 1, band + 4);
   const DEEP = 240, MINRUN = 20, end = Math.min(N, band + DEEP), q5 = j => (col[j] >> 3) << 10 | (col[j + 1] >> 3) << 5 | (col[j + 2] >> 3);
-  const runs = []; for (let y = band; y < end; y++) { const j = y * 4; if (col[j + 3] < 200) { if (runs.length) runs[runs.length - 1].b = y; continue; }
-    const q = q5(j), r = runs[runs.length - 1]; if (r && r.q === q) r.b = y; else runs.push({ q, a:y, b:y, j }); }
-  // (the colour of a run: its middle pixel; small runs take the colour of the big run before them, or the first big one after)
-  const big = runs.filter(r => r.b - r.a + 1 >= MINRUN); const pick = r => { const j = ((r.a + r.b) >> 1) * 4; return [col[j], col[j + 1], col[j + 2], 255]; };
-  const fallback = big.length ? pick(big[0]) : (() => { const tally = new Map(); let best = null, bn = 0;
-    for (let y = band; y < Math.min(N, band + 48); y++) { const j = y * 4; if (col[j + 3] < 200) continue; const q = q5(j), n = (tally.get(q) || 0) + 1; tally.set(q, n); if (n > bn) { bn = n; best = j; } }
-    return best != null ? [col[best], col[best + 1], col[best + 2], 255] : [sp[0], sp[1], sp[2], sp[3]]; })();
-  const simp = []; let cur = fallback; for (let y = band; y < end; y++) { const r = runs.find(r => y >= r.a && y <= r.b); if (r && r.b - r.a + 1 >= MINRUN) cur = pick(r); simp.push(cur); }
+  // each pixel takes the commonest colour within 20 px of it first, so a pattern (plaid, checks, hair strokes) reads as its
+  // main colour, not whichever of its stripes happens to sit at the edge (a plaid shirt carried on dark, 16 Dec)
+  const qs = []; for (let y = band; y < end; y++) { const j = y * 4; qs.push(col[j + 3] < 200 ? -1 : q5(j)); }
+  const R = 20, cnt = new Map(), mode = []; const add = (q, n) => { if (q >= 0) cnt.set(q, (cnt.get(q) || 0) + n); };
+  for (let i = 0; i < Math.min(R, qs.length); i++) add(qs[i], 1);
+  for (let i = 0; i < qs.length; i++) { if (i + R < qs.length) add(qs[i + R], 1); if (i - R - 1 >= 0) add(qs[i - R - 1], -1);
+    let bq = -1, bn = 0; for (const [q, n] of cnt) if (n > bn || (n === bn && q === qs[i])) { bq = q; bn = n; } mode.push(bq); }
+  const colOf = new Map(); for (let i = 0; i < qs.length; i++) if (qs[i] >= 0 && !colOf.has(qs[i])) { const j = (band + i) * 4; colOf.set(qs[i], [col[j], col[j + 1], col[j + 2], 255]); }
+  const runs = []; for (let i = 0; i < mode.length; i++) { const r = runs[runs.length - 1]; if (r && r.q === mode[i]) r.b = i; else runs.push({ q:mode[i], a:i, b:i }); }
+  // (small areas take the colour of the big one before them, or the first big one after)
+  const big = runs.filter(r => r.q >= 0 && r.b - r.a + 1 >= MINRUN);
+  const m0 = mode.find(q => q >= 0), fallback = big.length ? colOf.get(big[0].q) : m0 != null ? colOf.get(m0) : [sp[0], sp[1], sp[2], sp[3]];
+  const simp = []; let cur = fallback; for (const r of runs) { if (r.q >= 0 && r.b - r.a + 1 >= MINRUN) cur = colOf.get(r.q); for (let i = r.a; i <= r.b; i++) simp.push(cur); }
   const last = simp.length ? simp[simp.length - 1] : fallback;
   const H = 1300; c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H; const g = c.getContext('2d'), im = g.createImageData(c.width, H), o = im.data;
   for (let d = 0; d < c.width; d++) { const cx = right ? d : c.width - 1 - d, dr = Math.round(drop(d)); if (top + dr >= H) continue;
