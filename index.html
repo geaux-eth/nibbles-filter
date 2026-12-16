@@ -1300,7 +1300,10 @@ async function kitPrepare(id) {
       NIBBLES[id] = { bg:cut.bg, fullFace:true, files, layout:exp.layout, jiggle:exp.layout.jig, kit:ref, twin:!!donor, twinLoose:!!(donor && donor.loose), hang:hangOff, eyeSet:eyeAlt ? eyeKey : null };
       // (and with no twin on hand: the talking mouths are made without its own big mouth anyway (painted over as the
       // reference's face), so its resting face is the shut one too, or its drool flashed between words: GEAUX's Office clip)
-      if (!rig && (donor || !PLAIN_MOUTH.includes(a.Mouth))) NIBBLES[id].twinRest = a.Mouth === 'Frown' ? 9 : 1;
+      // (only a big mouth of its own (drool, tongue, wide open) rests on the shut one. A Smile or Frown rests on its own
+      // picture, twin or not: resting on the kit's frown face (9) turned every "Frown" Nibble sulky the moment the camera saw
+      // a face (their own "Frown" is a flat, calm line), and the shut mouth took every twin's smile away: GEAUX's bear 1345, 16 Dec)
+      if (!rig && !PLAIN_MOUTH.includes(a.Mouth)) NIBBLES[id].twinRest = 1;
       const grp = groupOf(a);
       if (grp && grp.loop) { files.hole = URL.createObjectURL(await new Promise(r => res.faceMask.toBlob(r, 'image/png')));
         NIBBLES[id].trait = { frames:grp.frames, fps:grp.fps, from:grp.loop, hole:true, skinThrough:!!grp.skinThrough, drawnBlink:!!grp.drawnBlink }; }
