@@ -247,6 +247,17 @@ export function eraseFrom(c, erase) {
   g.putImageData(im, 0, 0);
 }
 
+// Light Magic rays carried on past the picture (index.html rayExt hands over its pieces, in 1000px art units): the rays effect gets a
+// second, wider mask covering them, at half size (it's a soft glow and soft bands, and the wide frame is big)
+export function extendRays(fx, ext) {
+  const f = fx && fx.list.find(q => q.type === 'rays'); if (!f || !ext || !ext.length) return;
+  let x0 = 0, y0 = 0, x1 = N, y1 = 640; for (const e of ext) { x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x + e.c.width); y1 = Math.min(N, Math.max(y1, e.y + e.c.height)); }
+  const sc = 0.5, m = cv(Math.ceil((x1 - x0) * sc), Math.ceil((y1 - y0) * sc)), g = m.getContext('2d');
+  g.drawImage(f.mask, -x0 * sc, -y0 * sc, f.mask.width * sc, f.mask.height * sc);
+  for (const e of ext) g.drawImage(e.c, (e.x - x0) * sc, (e.y - y0) * sc, e.c.width * sc, e.c.height * sc);
+  const [ox, oy] = f.o, far = Math.max(...[[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([a, b]) => Math.hypot(a - ox, b - oy)));
+  f.wide = { mask:m, x0, y0, sc, far };
+}
 const beat = t => { const p = (t / 1000) % 0.95; return Math.exp(-p * 14) + 0.6 * Math.exp(-Math.max(0, p - 0.2) * 14) * (p > 0.2 ? 1 : 0); };   // lub-dub
 let rayC = null;
 export function drawFx(ctx, fx, t, x, y, size) {
@@ -271,18 +282,20 @@ export function drawFx(ctx, fx, t, x, y, size) {
         ctx.restore(); }
     }
     else if (f.type === 'rays') {   // a warm glow that breathes, and bands of light running out from the star along the rays
-      const [ox, oy] = f.o;
-      if (!f.glow) { const g = cv(N, 640), gg = g.getContext('2d'); gg.filter = 'blur(16px)'; gg.drawImage(f.mask, 0, 0); gg.filter = 'none';
-        gg.globalCompositeOperation = 'source-in'; gg.fillStyle = '#ffe14d'; gg.fillRect(0, 0, N, 640); f.glow = g; }
-      if (!rayC) rayC = cv(N, 640); const rg = rayC.getContext('2d');
-      rg.globalCompositeOperation = 'source-over'; rg.clearRect(0, 0, N, 640); rg.drawImage(f.mask, 0, 0); rg.globalCompositeOperation = 'source-in';
-      const period = 120, shift = (t * 0.3) % period;
-      for (let r = shift; r < 1300; r += period) { const gr = rg.createRadialGradient(ox, oy, Math.max(0, r - 45), ox, oy, r + 45);
+      // (with the rays carried on past the picture (index.html rayExt), the glow and bands follow them out there too: drawn only
+      //  inside the picture they stopped dead at its edge, a hard seam across every ray, 16 Dec)
+      const [ox, oy] = f.o, v = fx.wide && f.wide ? f.wide : f.v || (f.v = { mask:f.mask, x0:0, y0:0, sc:1 }), MW = v.mask.width, MH = v.mask.height, sc = v.sc;
+      if (!v.glow) { const g = cv(MW, MH), gg = g.getContext('2d'); gg.filter = `blur(${16 * sc}px)`; gg.drawImage(v.mask, 0, 0); gg.filter = 'none';
+        gg.globalCompositeOperation = 'source-in'; gg.fillStyle = '#ffe14d'; gg.fillRect(0, 0, MW, MH); v.glow = g; }
+      if (!v.rc) v.rc = cv(MW, MH); const rg = v.rc.getContext('2d'), cx = (ox - v.x0) * sc, cy = (oy - v.y0) * sc;
+      rg.globalCompositeOperation = 'source-over'; rg.clearRect(0, 0, MW, MH); rg.drawImage(v.mask, 0, 0); rg.globalCompositeOperation = 'source-in';
+      const period = 120, shift = (t * 0.3) % period, far = v.far || 1300;
+      for (let r = shift; r < far; r += period) { const gr = rg.createRadialGradient(cx, cy, Math.max(0, r - 45) * sc, cx, cy, (r + 45) * sc);
         gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        rg.fillStyle = gr; rg.beginPath(); rg.arc(ox, oy, r + 45, 0, 6.283); rg.arc(ox, oy, Math.max(0, r - 45), 0, 6.283, true); rg.fill(); }
+        rg.fillStyle = gr; rg.beginPath(); rg.arc(cx, cy, (r + 45) * sc, 0, 6.283); rg.arc(cx, cy, Math.max(0, r - 45) * sc, 0, 6.283, true); rg.fill(); }
       const flick = 0.55 + 0.25 * Math.sin(t / 220) + 0.2 * Math.sin(t / 97 + 1.3);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, 0.6 * flick)); ctx.drawImage(f.glow, 0, 0);
-      ctx.globalAlpha = 0.45; ctx.drawImage(rayC, 0, 0);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, 0.6 * flick)); ctx.drawImage(v.glow, v.x0, v.y0, MW / sc, MH / sc);
+      ctx.globalAlpha = 0.45; ctx.drawImage(v.rc, v.x0, v.y0, MW / sc, MH / sc);
       const sg = ctx.createRadialGradient(ox, oy, 0, ox, oy, 90 + 25 * flick); sg.addColorStop(0, `rgba(255,250,210,${0.75 * flick})`); sg.addColorStop(1, 'rgba(255,240,150,0)');
       ctx.globalAlpha = 1; ctx.fillStyle = sg; ctx.fillRect(ox - 130, oy - 130, 260, 260); ctx.restore();
     }
