@@ -58,7 +58,7 @@ const CSS = `
 html[data-app=cinemagic] body{background:#0d0b14;color:#fff}
 #cmDev{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;max-width:560px;width:100%;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));overflow:hidden}
 .cm-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cm-logo{font:400 34px/1 'Frankys','Bangers','Lilita One',Impact,sans-serif;letter-spacing:1px;margin:0;background:linear-gradient(180deg,#fff6b0,#ffd23f 45%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000)}
+.cm-logo{margin:0;line-height:0}.cm-logo img{height:56px;width:auto;display:block}
 .cm-credit{font:800 10px/1.2 var(--body);color:#bdb6d6;text-align:right}.cm-credit b{color:#ffd23f}
 html.in-nt .cm-head{display:none}
 .cm-screen{position:relative;flex:0 1 auto;min-height:140px;display:flex;align-items:center;justify-content:center;background:#000;border:3px solid #2b2540;border-radius:18px;overflow:hidden}
@@ -99,14 +99,14 @@ html.in-nt .cm-head{display:none}
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
-let cv = null, cx = null, nibC = null, nibX = null;
+let cv = null, cx = null, nibC = null, nibX = null, LOGO = null;
 
 export function init(api) {
   A = api;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent:CSS }));
   const root = A.$('cmDev'); root.hidden = false;
   root.innerHTML = `
-    <div class="cm-head"><h1 class="cm-logo">CINEMAGIC!</h1><div class="cm-credit">Nibble trailers<br>BUILT by <b>GEAUX</b></div></div>
+    <div class="cm-head"><h1 class="cm-logo"><img src="cinemagic_logo.webp" alt="Cinemagic!" width="168" height="56"></h1><div class="cm-credit">Nibble trailers<br>BUILT by <b>GEAUX</b></div></div>
     <div class="cm-screen" id="cmScreen"><canvas id="cmCanvas"></canvas>
       <button class="cm-play" id="cmPlay" type="button" aria-label="Play the preview">▶</button><div class="cm-busy" id="cmBusy" hidden></div></div>
     <div class="cm-styles" id="cmStyles">
@@ -130,6 +130,7 @@ export function init(api) {
     <div class="cm-bar"><button class="cm-btn ghost" id="cmPrev" type="button">▶ PREVIEW</button><button class="cm-btn go" id="cmMake" type="button">● MAKE VIDEO</button></div>`;
   const toast = A.$('toast'); if (toast) A.$('cmScreen').appendChild(toast);
   cv = A.$('cmCanvas'); cx = cv.getContext('2d');
+  LOGO = new Image(); LOGO.onload = () => poster(); LOGO.src = 'cinemagic_logo.webp';
   nibC = document.createElement('canvas'); nibX = nibC.getContext('2d');
   segs('cmArena', ARENAS, CM.arena, v => { CM.arena = v; loadImg(v); poster(); });
   segs('cmTheme', Object.keys(THEMES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), CM.theme, v => { CM.theme = v; poster(); });
@@ -386,7 +387,7 @@ function draw(t, T) {
   const lb = (1 - ease(span(t, T.hit - 0.2, T.hit + 0.6))) * H * 0.11; if (lb > 0.5) { c.fillStyle = '#000'; c.fillRect(-40, -40, W + 80, lb + 40); c.fillRect(-40, H - lb, W + 80, lb + 40); }
   c.restore();
   vignette(c, W, H);
-  mark(c, W, H, u);
+  if (t < T.end) mark(c, W, H, u);
 }
 function spotlights(c, t, T, W, H, c1, c2, L) {
   c.save(); c.globalCompositeOperation = 'lighter';
@@ -520,7 +521,8 @@ function vignette(c, W, H) {
   const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
-function mark(c, W, H, u) {   // a small CINEMAGIC! in the corner
+function mark(c, W, H, u) {   // the logo, small, in the corner
+  if (LOGO && LOGO.complete && LOGO.naturalWidth) { const w = 150 * u, h = w * LOGO.naturalHeight / LOGO.naturalWidth; c.save(); c.globalAlpha = 0.92; c.drawImage(LOGO, W - w - 12 * u, 10 * u, w, h); c.restore(); return; }
   c.save(); c.font = `${22 * u}px Frankys, Bangers, 'Lilita One', Impact, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'top';
   c.globalAlpha = 0.85; c.lineWidth = 4 * u; c.strokeStyle = '#000'; c.strokeText('CINEMAGIC!', W - 16 * u, 14 * u); c.fillStyle = '#ffd23f'; c.fillText('CINEMAGIC!', W - 16 * u, 14 * u); c.restore();
 }
@@ -578,8 +580,8 @@ function text(c, t, T, W, H, u, c1, c2) {
     const name = letters().join(''), fs = fitSize(c, name, W * 0.86, (vert ? 96 : 110) * u);
     bigText(c, name, W / 2, H * (vert ? 0.15 : 0.2), fs, '#fff6b0', c2);
     const s2 = 'IS IN THE BUILDING!', f2 = fitSize(c, s2, W * 0.8, 44 * u); bigText(c, s2, W / 2, H * (vert ? 0.15 : 0.2) + f2 * 1.35, f2, '#ffffff', '#cfc9e8');
-    const s3 = 'MADE WITH CINEMAGIC!  ·  NIBBLE THIS', f3 = fitSize(c, s3, W * 0.8, 22 * u); c.font = `${f3}px Frankys, Bangers, Impact, sans-serif`; c.textAlign = 'center'; c.fillStyle = c1;
-    c.fillText(s3, W / 2, H * (vert ? 0.15 : 0.2) + f2 * 1.35 + f3 * 2.2);
+    const y3 = H * (vert ? 0.15 : 0.2) + f2 * 1.35 + 18 * u;
+    if (LOGO && LOGO.complete && LOGO.naturalWidth) { const lw = Math.min(W * 0.5, 330 * u), lh = lw * LOGO.naturalHeight / LOGO.naturalWidth; c.drawImage(LOGO, (W - lw) / 2, y3, lw, lh); }
     c.restore();
   }
 }

@@ -30,6 +30,8 @@ cinemagic_of() {   # $1 the filter page, $2 the Cinemagic! page, $3 the base for
       -e 's#content="Become your Nibble!"#content="Make your Nibble a movie star: walk-outs, trailers and more."#g' \
       -e 's#nibbles-filter/" *>#nibbles-filter/cinemagic/">#' \
       -e 's#content="\#ffd23f"#content="\#0d0b14"#' \
+      -e 's#nibbles-filter/og.jpg"#nibbles-filter/cinemagic/og.jpg?v=1"#g' \
+      -e 's#content="Nibble FILTER logo: Become your Nibble!"#content="Cinemagic! logo: make your Nibble a movie star!"#' \
       "$1" > "$2"
 }
 case "$1" in
