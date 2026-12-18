@@ -224,6 +224,8 @@ html.in-nt .device:not(.clips-dev) > header{display:none}   /* in Nibble This: i
 
 /* Nibble Clips' first screen: its own gadget, like the filter's (a reel of Nibbled clips, captions, one button) */
 html[data-app=clips] .device:not(.clips-dev){display:none}
+html[data-app=cinemagic] .device{display:none !important}   /* Cinemagic!: its own screens (cinemagic.js) */
+html:not([data-app=cinemagic]) #cmDev{display:none}
 html:not([data-app=clips]) .clips-dev{display:none}
 .clips-dev[hidden]{display:none}
 #clCcT.on{background:var(--green)}
@@ -529,6 +531,7 @@ html[data-app=clips] .vm-card.studio{height:calc(100dvh - 32px)}
   <div class="bar cl-bar"><label class="cl-go"><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M15 6 V22 M7 14 L15 6 L23 14"/></svg>CHOOSE A VIDEO<input id="clFile" type="file" accept="video/*" hidden></label>
     <p class="cl-note" id="clNote">Nothing is uploaded: it all happens on this phone.</p></div>
 </div>
+<div id="cmDev" hidden></div>
 <select id="nibbleSel" aria-label="Nibble" hidden>
         <option value="4075">Ghost #4075</option>
         <option value="1486">Ghost #1486</option>
@@ -603,7 +606,7 @@ const MP_VERSION = '0.10.14';
 const CODE = document.documentElement.dataset.code || '';
 // (one page, two tools: the same code makes Nibble FILTER (the camera) and Nibble Clips (your own video), clips/index.html
 //  has data-app="clips". Made by tools/beta.sh, so a fix to the face engine lands in both)
-const APP = document.documentElement.dataset.app === 'clips' ? 'clips' : 'filter';
+const APP = document.documentElement.dataset.app === 'clips' ? 'clips' : document.documentElement.dataset.app === 'cinemagic' ? 'cinemagic' : 'filter';   // (Cinemagic!, the trailer maker: cinemagic/index.html, its own screens in cinemagic.js)
 // Inside Nibble This's Tool Shelf (an iframe on www.nibblethis.wtf): its own bar shows the name and logo, so ours hides, and the
 // page says hello asking only for the member's Nibbles, which the picker then shows first (tools.md, 9 Dec)
 const NT_ORIGIN = 'https://www.nibblethis.wtf';
@@ -2650,9 +2653,9 @@ function drawTrait(t, x, y, size, f) {
 const TILT = 0.16, SINK = 0.06;
 function drawNibble(t) {
   const A = S.art; if (!A) return;
-  const W = stage.width, H = stage.height;
+  const V2 = S.view, W = V2 ? V2.W : stage.width, H = V2 ? V2.H : stage.height;   // (S.view: Cinemagic! draws the Nibble into its own scene at its own size)
   // Square on a wide screen (desktop): the Nibble stands a little smaller so there's room above its head for text
-  let size = (S.shape === 'Square' && W > H * 1.05 ? H * (typeof TX !== 'undefined' && TX.on ? 0.82 : 0.95) : Math.min(W, H)) * (S.fit || 1);   // (no text: no room needed above its head)
+  let size = V2 ? V2.size : (S.shape === 'Square' && W > H * 1.05 ? H * (typeof TX !== 'undefined' && TX.on ? 0.82 : 0.95) : Math.min(W, H)) * (S.fit || 1);   // (no text: no room needed above its head)
   const f = S.face, live = S.tracking && f.seen;
   const fp = S.forcePose;   // (tests)
   let roll = live ? f.roll : fp ? fp.roll : Math.sin(t/1400) * 0.03;
@@ -2709,7 +2712,7 @@ function drawNibble(t) {
   if (A.edgeR && !solo) { const c = sideBody(ext, ec || ext, ec ? 3 : 999, strip, 999, Math.ceil(swR * 1000 / size), true); ctx.drawImage(c, x + size - 1, y, swR, c.height * size / 1000); }
   if (A.laser && A.laser.ext) { const k = size / 1000; for (const e of A.laser.ext) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
   if (A.beamExt) { const k = size / 1000; for (const e of A.beamExt) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
-  if (A.rays && !solo) { const k = size / 1000; for (const e of A.rays) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
+  if (A.rays && !solo && !S.noRays) { const k = size / 1000; for (const e of A.rays) ctx.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); }
 
   const cfg = NIBBLES[S.id], under = S.trait && S.trait.under, looped = S.trait && S.trait.holeImg;
   if (under && !looped) drawTrait(t, x, y, size, live ? f : null);
@@ -2721,7 +2724,7 @@ function drawNibble(t) {
   if (!under && !looped) drawTrait(t, x, y, size, live ? f : null);
   drawFire(t, x, y, size);
   drawLaser(t, x, y, size);
-  if (A.fx && FXM) { A.fx.wide = !solo; FXM.drawFx(ctx, A.fx, t, x, y, size); }
+  if (A.fx && FXM) { A.fx.wide = !solo && !S.noRays; FXM.drawFx(ctx, A.fx, t, x, y, size); }
   drawHalo(t, x, y, size, live ? f : null);
   drawJiggle(t, x, y, size, live ? f : null);
   ctx.restore();
@@ -2748,7 +2751,9 @@ function drawDebug() {
   ctx.restore();
 }
 
+let CMX = null;   // Cinemagic! (cinemagic.js), once loaded
 function frame(now) {
+  if (CMX && CMX.on) { CMX.frame(now); requestAnimationFrame(frame); return; }
   if (VM.rendering && VM.v) { vmFrame(now); requestAnimationFrame(frame); return; }
   if (VM.previewing) { if (VM.v && $('edPrev')) { vmFrame(now); edPaint(); } requestAnimationFrame(frame); return; }
   track(now);
@@ -6034,6 +6039,10 @@ function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch 
 function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) { S['_' + k] = 1; } }
 window.__nf.glitchAt = (timeline, mode, t) => { const keep = [VM.timeline, VM.tlShow, VM.glitch]; VM.timeline = timeline; VM.tlShow = []; VM.glitch = mode; drawBackground(); drawNibble(performance.now()); vmGlitchAt(t); const c = vmCutTimes(); [VM.timeline, VM.tlShow, VM.glitch] = keep; return c; };   // (tests: the cut effect drawn at one moment)
 if (APP === 'clips') clipsHome();   // (Nibble Clips opens on its first screen)
+// Cinemagic!: the trailer maker uses this page's Nibbles (the same art, faces and lip sync) in scenes of its own
+if (APP === 'cinemagic') codeImport('cinemagic.js').then(m => { CMX = m; m.init({ S, stage, prepare:kitPrepare, setCtx:c => { const o = ctx; ctx = c; return o; }, drawNibble, loadNibble, collection,
+  showNibbleThumb, sound, audioCtx, wakeAudio, traitsOf, vmLipSync, RHU_MOUTH, codeURL, ART_V, $, setStatus, offerClip, REC_TYPES, IN_NT, mine:() => NT_MINE,
+  bgURL:n => `bg/${n}.webp?v=${ART_V}`, nibbleName:id => { const o = $('nibbleSel').querySelector(`option[value="${id}"]`); return o ? o.textContent : 'Nibble #' + id; }, trk }); }).catch(e => { console.warn('cinemagic', e); setStatus('', 'Cinemagic! could not load. Reload the page.', 'err', 0); });
 window.__nf.ready = true;   // (tests: the whole script has run)
 </script>
 </body>
