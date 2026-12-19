@@ -616,6 +616,19 @@ if (IN_NT) { document.documentElement.classList.add('in-nt');
   addEventListener('message', e => { if (e.origin !== NT_ORIGIN || !e.data || e.data.type !== 'nibbles-plugin:hello') return;
     NT_MINE = [...new Set((e.data.nibbles || []).map(n => +n.token).filter(n => n >= 1 && n <= 8888))]; });
   parent.postMessage({ type:'nibbles-plugin:ready', v:2, want:['collection'] }, NT_ORIGIN); }
+// asks to Nibble This with a reply (req/reply), and showing a finished video in Nibble This's own Share / Download sheet
+// (the iframe can't share files itself on every phone; Nibble This can: guide 'Videos', up to 50 MB)
+let ntReqN = 0; const ntWait = new Map();
+if (IN_NT) addEventListener('message', e => { if (e.origin !== NT_ORIGIN || !e.data || e.data.type !== 'nibbles-plugin:reply') return;
+  const w = ntWait.get(e.data.req); if (!w) return; ntWait.delete(e.data.req); e.data.ok ? w.ok(e.data.data) : w.no(new Error(e.data.error || 'error')); });
+function ntAsk(type, body) { const req = 'q' + (++ntReqN); parent.postMessage({ type, req, ...body }, NT_ORIGIN);
+  return new Promise((ok, no) => { ntWait.set(req, { ok, no }); setTimeout(() => { if (ntWait.delete(req)) no(new Error('no-answer')); }, 30000); }); }
+async function ntShowVideo(blob, type, title) {
+  if (!IN_NT || !blob || blob.size > 50e6) return false;
+  const mime = /webm/.test(type || blob.type) ? 'video/webm' : /quicktime/.test(type || blob.type) ? 'video/quicktime' : 'video/mp4';
+  try { const r = await ntAsk('nibbles-plugin:save', { kind:'video', video:blob, mime, title:String(title || 'Nibble clip').slice(0, 60) }); return !!(r && r.shown); }
+  catch (e) { trk('ntVideoFail', [String(e && e.message || e).slice(0, 40)]); return false; }
+}
 // (the page's own scripts, as full addresses: iPhone browsers resolve import() against the page's own folder, not <base>,
 // so 'beta/kit.js' became beta/beta/kit.js on the debug site and every kit Nibble failed to load)
 const codeURL = f => new URL(CODE + f + '?v=' + ART_V, document.baseURI).href;
@@ -3165,6 +3178,9 @@ function offerClip(blob, type, name) {
             t.append(op, x, tip);
           } };
       }
+      // inside Nibble This: its own sheet (Share: Save Video on a phone, Download); the old way only if it can't
+      if (IN_NT) { const own = dl.onclick;
+        dl.onclick = async ev => { ev.preventDefault(); if (await ntShowVideo(blob, type, name.replace(/\.\w+$/, ''))) return; if (own) own(ev); else download(); }; }
       const x = document.createElement('a'); x.href = '#'; x.textContent = '✕'; x.className = 'close'; x.setAttribute('aria-label', 'Close');
       x.onclick = ev => { ev.preventDefault(); setStatus('recStatus', ''); };
       t.append(dl, x);
@@ -4665,6 +4681,7 @@ function vmDone(blob, type, name) {
     <p class="note" id="vmSaveNote"></p>`);
   const download = () => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); $('vmSaveNote').textContent = 'Saved to your downloads.'; };
   $('vmSave').onclick = async () => {
+    if (IN_NT && await ntShowVideo(blob, type, name.replace(/\.\w+$/, ''))) { $('vmSaveNote').textContent = ''; return; }
     if (IS_MOBILE && file && navigator.canShare && navigator.canShare({ files:[file] })) {
       try { await navigator.share({ files:[file] }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }

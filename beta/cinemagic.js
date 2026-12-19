@@ -102,7 +102,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 let cv = null, cx = null, nibC = null, nibX = null, LOGO = null;
 
 export function init(api) {
-  A = api;
+  A = api; CM.offerClip = (b, t, n) => A.offerClip(b, t, n);   // (tests)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent:CSS }));
   const root = A.$('cmDev'); root.hidden = false;
   root.innerHTML = `
